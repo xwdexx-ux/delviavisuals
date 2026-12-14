@@ -1,54 +1,79 @@
-// Запуск: node server.js  ->  http://localhost:3000
-const http=require('http'),fs=require('fs'),path=require('path');
-const DB=path.join(__dirname,'users.json');
-let users=new Set();try{users=new Set(JSON.parse(fs.readFileSync(DB)))}catch{}
-const seen=new Map();
-const crypto=require('crypto'),AF=path.join(__dirname,'accounts.json');
-let acc={users:{},tokens:{}};try{acc=JSON.parse(fs.readFileSync(AF))}catch{}
-const tries=new Map();setInterval(()=>tries.clear(),60000);
-const hash=(p,salt)=>crypto.scryptSync(p,salt,32).toString('hex');
-const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-function auth(req,res,action){
-  let raw='';req.on('data',c=>{raw+=c;if(raw.length>1000)req.destroy()});
-  req.on('end',()=>{
-    const send=(code,d)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(d))};
-    let b;try{b=JSON.parse(raw)||{}}catch{return send(400,{error:'bad'})}
-    const t=String(b.token||''),user=k=>({nick:acc.users[k].nick,created:acc.users[k].created});
-    if(action==='me')return has(acc.tokens,t)?send(200,{user:user(acc.tokens[t])}):send(401,{error:'wrong'});
-    if(action==='logout'){delete acc.tokens[t];fs.writeFileSync(AF,JSON.stringify(acc));return send(200,{})}
-    const ip=req.socket.remoteAddress,n=(tries.get(ip)||0)+1;tries.set(ip,n);
-    if(n>10)return send(429,{error:'slow'});
-    const nick=String(b.nick||''),pass=String(b.pass||''),key='u:'+nick.toLowerCase();
-    if(!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(nick)||pass.length<6||pass.length>64)return send(400,{error:'bad'});
-    if(action==='register'){
-      if(has(acc.users,key))return send(409,{error:'taken'});
-      const salt=crypto.randomBytes(16).toString('hex');
-      acc.users[key]={nick,salt,hash:hash(pass,salt),created:Date.now()};
-    }else{
-      const u=has(acc.users,key)&&acc.users[key];
-      if(!u||!crypto.timingSafeEqual(Buffer.from(u.hash),Buffer.from(hash(pass,u.salt))))return send(401,{error:'wrong'});
-    }
-    const token=crypto.randomBytes(32).toString('hex');acc.tokens[token]=key;
-    fs.writeFileSync(AF,JSON.stringify(acc));send(200,{token,user:user(key)});
-  });
+// Данные лежат в Upstash Redis и не стираются при деплое и перезапуске.
+// Нужны переменные окружения: UPSTASH_REDIS_REST_URL и UPSTASH_REDIS_REST_TOKEN
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const URL_=process.env.UPSTASH_REDIS_REST_URL,KEY=process.env.UPSTASH_REDIS_REST_TOKEN;
+if(!URL_||!KEY){console.error('Не заданы UPSTASH_REDIS_REST_URL и UPSTASH_REDIS_REST_TOKEN');process.exit(1)}
+async function db(...cmd){
+  const r=await fetch(URL_,{method:'POST',headers:{Authorization:'Bearer '+KEY},body:JSON.stringify(cmd),signal:AbortSignal.timeout(5000)});
+  const d=await r.json();
+  if(!r.ok||d.error)throw new Error(d.error||r.status);
+  return d.result;
 }
-http.createServer((req,res)=>{
+const ACC='delvia:accounts',TOK='delvia:tokens',IDS='delvia:users';
+let users=new Set();
+const seen=new Map(),tries=new Map();
+setInterval(()=>tries.clear(),60000);
+const hash=(p,salt)=>crypto.scryptSync(p,salt,32).toString('hex');
+const pub=u=>({nick:u.nick,created:u.created});
+const find=async k=>JSON.parse(await db('HGET',ACC,k));
+const send=(res,code,d)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(d))};
+
+async function auth(req,res,action,raw){
+  let b;try{b=JSON.parse(raw)||{}}catch{return send(res,400,{error:'bad'})}
+  const t=String(b.token||'');
+  if(action==='me'){
+    const k=t&&await db('HGET',TOK,t),u=k&&await find(k);
+    return u?send(res,200,{user:pub(u)}):send(res,401,{error:'wrong'});
+  }
+  if(action==='logout'){if(t)await db('HDEL',TOK,t);return send(res,200,{})}
+  const ip=req.socket.remoteAddress,n=(tries.get(ip)||0)+1;tries.set(ip,n);
+  if(n>10)return send(res,429,{error:'slow'});
+  const nick=String(b.nick||''),pass=String(b.pass||''),key='u:'+nick.toLowerCase();
+  if(!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(nick)||pass.length<6||pass.length>64)return send(res,400,{error:'bad'});
+  let u;
+  if(action==='register'){
+    const salt=crypto.randomBytes(16).toString('hex');
+    u={nick,salt,hash:hash(pass,salt),created:Date.now()};
+    if(!await db('HSETNX',ACC,key,JSON.stringify(u)))return send(res,409,{error:'taken'});
+  }else{
+    u=await find(key);
+    if(!u||!crypto.timingSafeEqual(Buffer.from(u.hash),Buffer.from(hash(pass,u.salt))))return send(res,401,{error:'wrong'});
+  }
+  const token=crypto.randomBytes(32).toString('hex');
+  await db('HSET',TOK,token,key);
+  send(res,200,{token,user:pub(u)});
+}
+
+async function stats(res,id){
+  const now=Date.now();
+  if(/^[a-z0-9]{8,24}$/.test(id)){
+    seen.set(id,now);
+    if(!users.has(id)){
+      users.add(id);
+      try{await db('SADD',IDS,id)}catch(e){users.delete(id);console.error(e.message)}
+    }
+  }
+  for(const[k,t]of seen)if(now-t>40000)seen.delete(k);
+  send(res,200,{online:seen.size,total:users.size});
+}
+
+const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x');
   const a=/^\/api\/(register|login|logout|me)$/.exec(u.pathname);
-  if(a&&req.method==='POST')return auth(req,res,a[1]);
-  if(u.pathname==='/api/stats'){
-    const id=u.searchParams.get('id')||'',now=Date.now();
-    if(/^[a-z0-9]{8,24}$/.test(id)){
-      seen.set(id,now);
-      if(!users.has(id)){users.add(id);fs.writeFileSync(DB,JSON.stringify([...users]))}
-    }
-    for(const[k,t]of seen)if(now-t>40000)seen.delete(k);
-    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-    return res.end(JSON.stringify({online:seen.size,total:users.size}));
+  if(a&&req.method==='POST'){
+    let raw='';
+    req.on('data',c=>{raw+=c;if(raw.length>1000)req.destroy()});
+    req.on('end',()=>auth(req,res,a[1],raw).catch(e=>{console.error(e.message);send(res,500,{error:'server'})}));
+    return;
   }
+  if(u.pathname==='/api/stats')return stats(res,u.searchParams.get('id')||'');
   if(u.pathname==='/'||u.pathname==='/index.html'){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
     return fs.createReadStream(path.join(__dirname,'index.html')).pipe(res);
   }
   res.writeHead(404);res.end();
-}).listen(process.env.PORT||3000);
+});
+
+// Сначала читаем базу, потом принимаем посетителей
+db('SMEMBERS',IDS).then(ids=>{users=new Set(ids);server.listen(process.env.PORT||3000)})
+  .catch(e=>{console.error('База недоступна:',e.message);process.exit(1)});
