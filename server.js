@@ -18,9 +18,41 @@ const pub=u=>({nick:u.nick,created:u.created,avatar:u.avatar||'',bio:u.bio||'',c
 const find=async k=>JSON.parse(await db('HGET',ACC,k));
 const send=(res,code,d)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(d))};
 
+// Баланс, подарки и OP. Владелец задаётся переменной OWNER (ник)
+const BAL='delvia:balance',OPEN='delvia:opened',OWNER='u:'+(process.env.OWNER||'nexide').toLowerCase();
+async function extra(res,action,b){
+  const k=b.token&&await db('HGET',TOK,String(b.token));
+  if(!k)return send(res,401,{error:'wrong'});
+  const dk='delvia:day:'+k+':'+new Date(Date.now()+3*36e5).toISOString().slice(0,10);
+  const info=async extraData=>{
+    const n=+(await db('HGET',OPEN,k)||0),claimed=!!await db('EXISTS',dk);
+    send(res,200,{balance:+(await db('HGET',BAL,k)||0),op:k===OWNER,claimed,opened:claimed&&n%3===0?3:n%3,...extraData});
+  };
+  if(action==='account')return info();
+  if(action==='gift'){
+    if(!await db('SET',dk,'1','NX','EX',172800))return info();
+    const win=crypto.randomInt(1,11);
+    await db('HINCRBY',OPEN,k,1);await db('HINCRBY',BAL,k,win);
+    return info({win});
+  }
+  if(k!==OWNER)return send(res,403,{error:'forbidden'});
+  if(action==='opfind'){
+    const q=String(b.q||'').toLowerCase();
+    const keys=(await db('HKEYS',ACC)).filter(x=>x.slice(2).includes(q)).slice(0,20);
+    if(!keys.length)return send(res,200,{list:[]});
+    const acc=await db('HMGET',ACC,...keys),bal=await db('HMGET',BAL,...keys);
+    return send(res,200,{list:acc.map((a,i)=>({...pub(JSON.parse(a)),balance:+(bal[i]||0)}))});
+  }
+  const t='u:'+String(b.nick||'').toLowerCase(),sum=Number(b.sum);
+  if(!Number.isInteger(sum)||!sum||Math.abs(sum)>100000||!await db('HEXISTS',ACC,t))return send(res,400,{error:'bad'});
+  if(await db('HINCRBY',BAL,t,sum)<0)await db('HSET',BAL,t,0);
+  send(res,200,{balance:+await db('HGET',BAL,t)});
+}
+
 async function auth(req,res,action,raw){
   let b;try{b=JSON.parse(raw)||{}}catch{return send(res,400,{error:'bad'})}
   const t=String(b.token||'');
+  if(['account','gift','opfind','opgive'].includes(action))return extra(res,action,b);
   if(action==='me'){
     const k=t&&await db('HGET',TOK,t),u=k&&await find(k);
     return u?send(res,200,{user:pub(u)}):send(res,401,{error:'wrong'});
@@ -68,7 +100,7 @@ async function stats(res,id){
 
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x');
-  const a=/^\/api\/(register|login|logout|me|profile)$/.exec(u.pathname);
+  const a=/^\/api\/(register|login|logout|me|profile|account|gift|opfind|opgive)$/.exec(u.pathname);
   if(a&&req.method==='POST'){
     let raw='';
     req.on('data',c=>{raw+=c;if(raw.length>(a[1]==='profile'?40000:1000))req.destroy()});

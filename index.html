@@ -296,5 +296,63 @@ async function stats(){if(!location.protocol.startsWith('http'))return;
 try{const r=await fetch('api/stats?id='+id);if(!r.ok)return;const d=await r.json();count($('#online'),d.online);count($('#total'),d.total)}catch{}}
 stats();setInterval(stats,15000);
 </script>
+<style>
+.home{display:none}header nav{gap:12px!important;padding:12px 14px!important}.lang{margin-left:auto}
+.login.me{padding:0;background:none;border:0;border-radius:50%}.login.me .ln{display:none}.login.me .av{display:grid!important;width:42px;height:42px}.login.me img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.ib{font:800 14px Inter,sans-serif;min-width:42px;height:42px;border-radius:12px;border:1px solid #ffb03a38;background:#2a1a0c;color:var(--sun);cursor:pointer}
+#sheet{width:min(420px,94vw);max-height:86vh;overflow:auto}#sheet h3{margin:0 48px 18px 0;line-height:42px}#sheet .sx{float:right}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:14px 6px;border:0;border-bottom:1px solid #ffffff12;background:none;color:var(--text);font:600 15px Inter,sans-serif;text-align:left;cursor:pointer}
+.row small{color:var(--mute);font-weight:400}.row b{color:var(--sun)}
+.coin{padding:0 10px;white-space:nowrap}header nav{gap:8px!important;padding:10px!important}nav>*{flex-shrink:0}.lang b{display:none}.home{display:none!important}
+@media(max-width:380px){header nav{gap:6px!important;padding:8px!important}.brand svg{width:34px;height:31px}}
+.gifts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.gift{aspect-ratio:1;border-radius:16px;border:1px solid #ffb03a38;background:#2a1a0c;cursor:pointer;padding:14px}
+.gift svg{width:100%;height:100%;fill:none;stroke:var(--sun);stroke-width:1.6;stroke-linejoin:round}.gift.next{box-shadow:0 0 0 5px #ffb03a2b}.gift.done{opacity:.35}.gift:disabled{cursor:default}
+#sheet input{margin-bottom:8px}.give{display:flex;gap:8px}.give input{min-width:0;flex:1}
+</style>
+<dialog id="sheet"><button class="ib sx" aria-label="Закрыть">✕</button><h3></h3><div></div></dialog>
+<script>
+(()=>{const sh=$('#sheet'),box=sh.querySelector('div'),nav=$('header nav');
+const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;if(fn)e.onclick=fn;return e};
+const row=(name,note,fn)=>{const r=el('button','row',name,fn);r.append(el('small','',note));box.append(r);return r};
+const view=title=>{sh.querySelector('h3').textContent=title;box.textContent='';if(!sh.open)sh.showModal()};
+const soon=name=>{view(name);box.append(el('p','','В разработке. Скоро добавим.'));row('Назад в меню','',menu)};
+const need=()=>{sh.close();$('.login').click()};
+let acc=null;
+const coin=el('button','ib coin','₽ …',()=>wallet());coin.hidden=true;coin.setAttribute('aria-label','Баланс');nav.insertBefore(coin,$('.login'));
+const call=async(a,body={})=>{acc=await api(a,{token,...body});coin.textContent='₽ '+acc.balance};
+function wallet(){view('Баланс');box.append(el('p','',acc?'На счету '+acc.balance+' ₽':'Загружаю баланс…'),el('button','btn','Пополнить баланс',()=>soon('Пополнение баланса')))}
+const fail=()=>box.append(el('p','msg','Нет связи с сервером. Попробуй ещё раз.'));
+async function menu(){view('Меню');if(me)try{await call('account')}catch{}
+ box.textContent='';
+ if(me)row('Баланс: '+(acc?acc.balance:'…')+' ₽','пополнить',wallet);
+ row('Главная','',()=>{sh.close();scrollTo({top:0,behavior:'smooth'})});
+ row('Ежедневный бонус','подарки',bonus);row('Магазин косметики','',shop);
+ row('Скачать клиент','',()=>{sh.close();$('#versions').scrollIntoView({behavior:'smooth'})});
+ row('Мой профиль','',need);
+ ['Инвентарь','Мои друзья','Торговая площадка','Конфиги в облаке','Реферальная система','Синхронизация с лаунчером'].forEach(n=>row(n,'в разработке',()=>soon(n)))}
+function shop(){view('Магазин косметики');[['Плащ «Комета»',149],['Крылья «Закат»',249],['Нимб «Орбита»',99]].forEach(([n,p])=>row(n,p+' ₽',()=>soon(n)))}
+async function bonus(){if(!me)return need();view('Ежедневный бонус');try{await call('account')}catch{return fail()}draw()}
+function draw(){view('Ежедневный бонус');box.append(el('p','',acc.win?'В подарке было '+acc.win+' ₽':acc.claimed?'Следующий подарок откроется завтра.':'Открой один подарок. Бесплатно раз в день.'));
+ const g=el('div','gifts','');for(let i=0;i<3;i++){const b=el('button','gift','',async()=>{b.disabled=true;try{await call('gift')}catch{return fail()}draw()});
+ b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 7 6.5 7 5s3-2.5 5 3c2-5.500 5-4.500 5-3s-2 3-5 3"/></svg>';
+ b.setAttribute('aria-label','Подарок '+(i+1));const done=i<acc.opened,next=!acc.claimed&&i==acc.opened%3;if(done&&(acc.claimed||acc.opened<3))b.classList.add('done');if(next)b.classList.add('next');b.disabled=!next;g.append(b)}
+ box.append(g);row('Баланс: '+acc.balance+' ₽','пополнить',wallet)}
+function op(){view('OP-панель');const q=el('input','','');q.placeholder='Найти по нику';const list=el('div','','');box.append(q,list);let n=0;
+ const find=async()=>{const my=++n;try{const d=await api('opfind',{token,q:q.value.trim()});if(my!=n)return;list.textContent='';if(!d.list.length)list.append(el('p','','Никого не нашли.'));
+ d.list.forEach(u=>{const r=el('button','row',u.nick,()=>card(u));r.append(el('b','',u.balance+' ₽'));list.append(r)})}catch{list.textContent='Не удалось загрузить.'}};q.oninput=find;find()}
+function card(u){view(u.nick);const bal=el('p','','Баланс: '+u.balance+' ₽'),sum=el('input','',''),out=el('p','msg','');sum.type='number';sum.placeholder='Сумма, минус — списать';
+ box.append(el('p','',u.bio||'Без описания'),el('p','','Регистрация: '+new Date(u.created).toLocaleDateString('ru')),bal,sum,
+ el('button','btn','Выдать баланс',async()=>{try{const d=await api('opgive',{token,nick:u.nick,sum:+sum.value});u.balance=d.balance;bal.textContent='Баланс: '+d.balance+' ₽';out.textContent='Готово';sum.value='';call('account').catch(()=>{})}catch{out.textContent='Введи целое число до 100000.'}}),out);
+ row('Выдать косметику','в разработке',()=>soon('Выдача косметики'));row('К поиску','',op)}
+const opb=el('button','ib','OP',op);opb.hidden=true;nav.prepend(opb);
+const burger=el('button','ib','☰',menu);burger.setAttribute('aria-label','Меню');nav.append(burger);
+sh.querySelector('.sx').onclick=()=>sh.close();
+let last;
+const sync=async()=>{$('.login').classList.toggle('me',!!me);if(token===last)return;last=token;acc=null;opb.hidden=coin.hidden=true;coin.textContent='₽ …';if(!token)return;coin.hidden=false;try{await call('account');opb.hidden=!acc.op}catch{last=null}};
+const old=paint;paint=()=>{old();sync()};sync();
+// после входа и кнопки «Сохранить» окно закрывается само
+const go=$('.go'),login=go.onclick;go.onclick=async()=>{await login.call(go);if(me)shut()};
+const keep=async()=>{await save();if(msg=='Сохранено')shut()};$('.save').onclick=keep;$('[name=bio]').onkeydown=e=>{if(e.key==='Enter')keep()};})();
+</script>
 </body>
 </html>
