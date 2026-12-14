@@ -262,7 +262,7 @@ $('dialog .out').hidden=!!me;$('dialog .in').hidden=!me;$('.since').textContent=
 $('.go span').textContent=tr(reg?'Регистрация':'Авторизация');$('.go').dataset.a=reg?'register':'login';$('.q').textContent=tr(reg?'Уже есть':'У вас нет');$('.sw').textContent=tr(reg?'аккаунт?':'аккаунта?');
 $('[name=nick]').placeholder=tr('Введите данные…');$('[name=pass]').placeholder=tr('Введите пароль…')}
 $('.lang').onclick=()=>{lang=lang=='ru'?'en':'ru';store.set('lang',lang);paint()};
-const ERR={bad:'Ник: 3–16 букв, цифр или _. Пароль: от 6 символов.',taken:'Этот ник уже занят.',wrong:'Неверный ник или пароль.',slow:'Слишком много попыток, подожди минуту.'};
+const ERR={banned:'Этот аккаунт заблокирован.',bad:'Ник: 3–16 букв, цифр или _. Пароль: от 6 символов.',taken:'Этот ник уже занят.',wrong:'Неверный ник или пароль.',slow:'Слишком много попыток, подожди минуту.'};
 async function api(a,body){const r=await fetch('api/'+a,{method:'POST',body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw d;return d}
 const dlg=$('dialog');let closer;
 function shut(){if(!dlg.open||dlg.classList.contains('closing'))return;dlg.classList.add('closing');closer=setTimeout(()=>{dlg.close();dlg.classList.remove('closing')},calm?0:250)}
@@ -316,7 +316,7 @@ const row=(name,note,fn)=>{const r=el('button','row',name,fn);r.append(el('small
 let closing;
 const hide=()=>{if(!sh.open||sh.classList.contains('closing'))return;sh.classList.add('closing');closing=setTimeout(()=>{sh.close();sh.classList.remove('closing')},calm?0:250)};
 sh.addEventListener('cancel',e=>{e.preventDefault();hide()});sh.addEventListener('click',e=>{const r=sh.getBoundingClientRect();if(e.target===sh&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))hide()});
-const view=title=>{clearTimeout(closing);sh.classList.remove('closing');sh.querySelector('h3').textContent=title;box.textContent='';box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');if(!sh.open)sh.showModal()};
+const view=title=>{clearTimeout(closing);sh.classList.remove('closing');sh.querySelector('h3').textContent=title;box.textContent='';box.classList.remove('pop','tiles');void box.offsetWidth;box.classList.add('pop');if(!sh.open)sh.showModal()};
 const soon=name=>{view(name);box.append(el('p','','В разработке. Скоро добавим.'));row('Назад в меню','',menu)};
 const need=()=>{hide();setTimeout(()=>$('.login').click(),calm?0:260)};
 let acc=null;
@@ -324,14 +324,14 @@ const coin=el('button','ib coin','₽ …',()=>wallet());coin.hidden=true;coin.s
 const call=async(a,body={})=>{acc=await api(a,{token,...body});const t='₽ '+acc.balance;if(t!==coin.textContent){coin.textContent=t;if(!calm)coin.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:450,easing:'ease-out'})}};
 function wallet(){view('Баланс');box.append(el('p','',acc?'На счету '+acc.balance+' ₽':'Загружаю баланс…'),el('button','btn','Пополнить баланс',()=>soon('Пополнение баланса')))}
 const fail=()=>box.append(el('p','msg','Нет связи с сервером. Попробуй ещё раз.'));
-async function menu(){view('Меню');if(me)try{await call('account')}catch{}
- box.textContent='';
- if(me)row('Баланс: '+(acc?acc.balance:'…')+' ₽','пополнить',wallet);
+function menu(){view('Меню');box.classList.add('tiles');
+ const bal=()=>'Баланс: '+(acc?acc.balance:'…')+' ₽';let money;
+ if(me){money=row(bal(),'пополнить',wallet);call('account').then(()=>{money.firstChild.textContent=bal()}).catch(()=>{})}
  row('Главная','',()=>{hide();scrollTo({top:0,behavior:'smooth'})});
- row('Ежедневный бонус','подарки',bonus);row('Магазин косметики','',shop);
+ row('Ежедневный бонус','подарки',bonus);row('Косметика','магазин',shop);
  row('Скачать клиент','',()=>{hide();$('#versions').scrollIntoView({behavior:'smooth'})});
  row('Мой профиль','',need);
- ['Инвентарь','Мои друзья','Торговая площадка','Конфиги в облаке','Реферальная система','Синхронизация с лаунчером'].forEach(n=>row(n,'в разработке',()=>soon(n)))}
+ ['Инвентарь','Друзья','Площадка','Конфиги','Рефералка','Лаунчер'].forEach(n=>row(n,'в разработке',()=>soon(n)))}
 function shop(){view('Магазин косметики');[['Плащ «Комета»',149],['Крылья «Закат»',249],['Нимб «Орбита»',99]].forEach(([n,p])=>row(n,p+' ₽',()=>soon(n)))}
 async function bonus(){if(!me)return need();view('Ежедневный бонус');try{await call('account')}catch{return fail()}draw()}
 function draw(){view('Ежедневный бонус');const t=Math.ceil(acc.wait/60),left='Следующий через '+(t/60|0)+' ч '+t%60+' мин.';
@@ -342,16 +342,21 @@ function draw(){view('Ежедневный бонус');const t=Math.ceil(acc.wa
  box.append(g);row('Баланс: '+acc.balance+' ₽','пополнить',wallet)}
 function op(){view('OP-панель');const q=el('input','','');q.placeholder='Найти по нику';const list=el('div','','');box.append(q,list);let n=0;
  const find=async()=>{const my=++n;try{const d=await api('opfind',{token,q:q.value.trim()});if(my!=n)return;list.textContent='';if(!d.list.length)list.append(el('p','','Никого не нашли.'));
- d.list.forEach(u=>{const r=el('button','row',u.nick,()=>card(u));r.append(el('b','',u.balance+' ₽'));list.append(r)})}catch{list.textContent='Не удалось загрузить.'}};q.oninput=find;find()}
-function card(u){view(u.nick);const bal=el('p','','Баланс: '+u.balance+' ₽'),sum=el('input','',''),out=el('p','msg','');sum.type='number';sum.placeholder='Сумма, минус — списать';
- box.append(el('p','',u.bio||'Без описания'),el('p','','Регистрация: '+new Date(u.created).toLocaleDateString('ru')),bal,sum,
- el('button','btn','Выдать баланс',async()=>{try{const d=await api('opgive',{token,nick:u.nick,sum:+sum.value});u.balance=d.balance;bal.textContent='Баланс: '+d.balance+' ₽';out.textContent='Готово';sum.value='';call('account').catch(()=>{})}catch{out.textContent='Введи целое число до 100000.'}}),out);
- row('Выдать косметику','в разработке',()=>soon('Выдача косметики'));row('К поиску','',op)}
+ d.list.forEach(u=>{const r=el('button','row',u.nick,()=>card(u));r.append(el('b','',(u.banned?'бан · ':u.owner?'владелец · ':u.admin?'админ · ':'')+u.balance+' ₽'));list.append(r)})}catch{list.textContent='Не удалось загрузить.'}};q.oninput=find;find()}
+function card(u){view(u.nick);const out=el('p','msg','');
+ box.append(el('p','',u.bio||'Без описания'),el('p','','Регистрация: '+new Date(u.created).toLocaleDateString('ru')));
+ const bal=el('p','','Баланс: '+u.balance+' ₽');box.append(bal);
+ if(acc.owner){const sum=el('input','','');sum.type='number';sum.placeholder='Сумма, минус — списать';
+  box.append(sum,el('button','btn','Выдать баланс',async()=>{try{const d=await api('opgive',{token,nick:u.nick,sum:+sum.value});u.balance=d.balance;bal.textContent='Баланс: '+d.balance+' ₽';out.textContent='Готово';sum.value='';call('account').catch(()=>{})}catch{out.textContent='Введи целое число до 100000.'}}))}
+ const toggle=async(a,key)=>{try{await api(a,{token,nick:u.nick,on:!u[key]});u[key]=!u[key];card(u)}catch{out.textContent='Не получилось. Проверь права и связь.'}};
+ if(!u.owner){if(acc.owner)row(u.admin?'Снять админа':'Назначить админом','',()=>toggle('opadmin','admin'));
+  if(acc.owner||!u.admin){let sure=u.banned;const r=row(u.banned?'Разбанить':'Забанить','',()=>{if(!sure){sure=true;r.firstChild.textContent='Точно забанить? Нажми ещё раз';return}toggle('opban','banned')})}}
+ box.append(out);if(acc.owner)row('Выдать косметику','в разработке',()=>soon('Выдача косметики'));row('К поиску','',op)}
 const opb=el('button','ib','OP',op);opb.hidden=true;nav.prepend(opb);
 const burger=el('button','ib','☰',menu);burger.setAttribute('aria-label','Меню');nav.append(burger);
 sh.querySelector('.sx').onclick=()=>hide();
 let last;
-const sync=async()=>{$('.login').classList.toggle('me',!!me);if(token===last)return;last=token;acc=null;opb.hidden=coin.hidden=true;coin.textContent='₽ …';if(!token)return;coin.hidden=false;try{await call('account');opb.hidden=!acc.op}catch{last=null}};
+const sync=async()=>{$('.login').classList.toggle('me',!!me);if(token===last)return;last=token;acc=null;opb.hidden=coin.hidden=true;coin.textContent='₽ …';if(!token)return;coin.hidden=false;try{await call('account');opb.hidden=!acc.op}catch(e){if(e.error==='wrong'){me=token=null;store.set('token','');paint()}else last=null}};
 const old=paint;paint=()=>{old();sync()};sync();
 // после входа и кнопки «Сохранить» окно закрывается само
 const go=$('.go'),login=go.onclick;go.onclick=async()=>{await login.call(go);if(me)shut()};
@@ -364,7 +369,8 @@ section{padding-top:54px}h2{font-size:21px}.card{padding:18px}.big{font-size:cla
 .av.big{width:88px;height:88px;font-size:34px}.gift{width:60px;height:60px;padding:15px}
 .ib,.row,.gift,.btn{transition:transform .25s var(--ease),background-color .25s,border-color .25s,opacity .35s,padding .25s var(--ease)}
 .ib:active,.gift:active:enabled{transform:scale(.92)}.row:hover{background:#ffffff08;padding-left:8px}.row:active{transform:scale(.98)}
-#sheet h3,#sheet .pop>*{animation:sh-rise .4s var(--ease) both}#sheet .pop>:nth-child(2){animation-delay:.04s}#sheet .pop>:nth-child(3){animation-delay:.08s}#sheet .pop>:nth-child(4){animation-delay:.12s}#sheet .pop>:nth-child(5){animation-delay:.16s}#sheet .pop>:nth-child(n+6){animation-delay:.2s}
+#sheet h3,#sheet .pop{animation:sh-rise .28s var(--ease) both}
+#sheet .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}#sheet .tiles .row{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:50px;padding:8px 10px;border:1px solid #ffffff14;border-radius:10px}
 .gift.shake{animation:sh-shake .6s ease-in-out}details[open]>p{animation:sh-rise .35s var(--ease)}
 @keyframes sh-rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes sh-shake{20%,60%{transform:rotate(-9deg) scale(1.06)}40%,80%{transform:rotate(9deg) scale(1.06)}}

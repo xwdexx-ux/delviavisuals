@@ -19,32 +19,49 @@ const find=async k=>JSON.parse(await db('HGET',ACC,k));
 const send=(res,code,d)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(d))};
 
 // Баланс, подарки и OP. Владелец задаётся переменной OWNER (ник)
-const BAL='delvia:balance',OPEN='delvia:opened',OWNER='u:'+(process.env.OWNER||'nexide').toLowerCase();
+const BAL='delvia:balance',OWNER='u:'+(process.env.OWNER||'nexide').toLowerCase();
+const ADM='delvia:admins',BANS='delvia:bans';
+// ключ аккаунта по токену; забаненные не проходят
+async function session(t){const k=t&&await db('HGET',TOK,t);return k&&!await db('SISMEMBER',BANS,k)?k:null}
 async function extra(res,action,b){
-  const k=b.token&&await db('HGET',TOK,String(b.token));
+  const k=await session(String(b.token||''));
   if(!k)return send(res,401,{error:'wrong'});
-  const dk='delvia:day:'+k+':'+new Date(Date.now()+3*36e5).toISOString().slice(0,10);
+  // подарок раз в 24 часа; в GIFTS битами отмечены открытые из трёх
+  const cd='delvia:cd:'+k,GIFTS='delvia:gifts';
   const info=async extraData=>{
-    const n=+(await db('HGET',OPEN,k)||0),claimed=!!await db('EXISTS',dk);
-    send(res,200,{balance:+(await db('HGET',BAL,k)||0),op:k===OWNER,claimed,opened:claimed&&n%3===0?3:n%3,...extraData});
+    const wait=Math.max(await db('TTL',cd),0);
+    let mask=+(await db('HGET',GIFTS,k)||0);if(mask===7&&!wait)mask=0;
+    send(res,200,{balance:+(await db('HGET',BAL,k)||0),owner:k===OWNER,op:k===OWNER||!!await db('SISMEMBER',ADM,k),wait,mask,...extraData});
   };
   if(action==='account')return info();
   if(action==='gift'){
-    if(!await db('SET',dk,'1','NX','EX',172800))return info();
+    const i=Number(b.i);if(![0,1,2].includes(i))return send(res,400,{error:'bad'});
+    let mask=+(await db('HGET',GIFTS,k)||0);if(mask===7)mask=0;
+    if(mask>>i&1||!await db('SET',cd,'1','NX','EX',86400))return info();
     const win=crypto.randomInt(1,11);
-    await db('HINCRBY',OPEN,k,1);await db('HINCRBY',BAL,k,win);
+    await db('HSET',GIFTS,k,mask|1<<i);await db('HINCRBY',BAL,k,win);
     return info({win});
   }
-  if(k!==OWNER)return send(res,403,{error:'forbidden'});
+  const owner=k===OWNER;
+  if(!owner&&!await db('SISMEMBER',ADM,k))return send(res,403,{error:'forbidden'});
   if(action==='opfind'){
     const q=String(b.q||'').toLowerCase();
     const keys=(await db('HKEYS',ACC)).filter(x=>x.slice(2).includes(q)).slice(0,20);
     if(!keys.length)return send(res,200,{list:[]});
     const acc=await db('HMGET',ACC,...keys),bal=await db('HMGET',BAL,...keys);
-    return send(res,200,{list:acc.map((a,i)=>({...pub(JSON.parse(a)),balance:+(bal[i]||0)}))});
+    const list=await Promise.all(acc.map(async(a,i)=>({...pub(JSON.parse(a)),balance:+(bal[i]||0),owner:keys[i]===OWNER,admin:!!await db('SISMEMBER',ADM,keys[i]),banned:!!await db('SISMEMBER',BANS,keys[i])})));
+    return send(res,200,{list});
   }
   const t='u:'+String(b.nick||'').toLowerCase(),sum=Number(b.sum);
-  if(!Number.isInteger(sum)||!sum||Math.abs(sum)>100000||!await db('HEXISTS',ACC,t))return send(res,400,{error:'bad'});
+  if(!await db('HEXISTS',ACC,t))return send(res,400,{error:'bad'});
+  if(action==='opadmin'||action==='opban'){
+    // админов назначает только владелец; админ не может банить админов
+    if(t===OWNER||!owner&&(action==='opadmin'||await db('SISMEMBER',ADM,t)))return send(res,403,{error:'forbidden'});
+    await db(b.on?'SADD':'SREM',action==='opadmin'?ADM:BANS,t);
+    return send(res,200,{});
+  }
+  if(!owner)return send(res,403,{error:'forbidden'});
+  if(!Number.isInteger(sum)||!sum||Math.abs(sum)>100000)return send(res,400,{error:'bad'});
   if(await db('HINCRBY',BAL,t,sum)<0)await db('HSET',BAL,t,0);
   send(res,200,{balance:+await db('HGET',BAL,t)});
 }
@@ -52,13 +69,13 @@ async function extra(res,action,b){
 async function auth(req,res,action,raw){
   let b;try{b=JSON.parse(raw)||{}}catch{return send(res,400,{error:'bad'})}
   const t=String(b.token||'');
-  if(['account','gift','opfind','opgive'].includes(action))return extra(res,action,b);
+  if(['account','gift','opfind','opgive','opadmin','opban'].includes(action))return extra(res,action,b);
   if(action==='me'){
-    const k=t&&await db('HGET',TOK,t),u=k&&await find(k);
+    const k=t&&await session(t),u=k&&await find(k);
     return u?send(res,200,{user:pub(u)}):send(res,401,{error:'wrong'});
   }
   if(action==='profile'){
-    const k=t&&await db('HGET',TOK,t),u=k&&await find(k);
+    const k=t&&await session(t),u=k&&await find(k);
     if(!u)return send(res,401,{error:'wrong'});
     const bio=String(b.bio||'').trim().slice(0,120),color=String(b.color||''),av=b.avatar?String(b.avatar):'';
     if(color&&!/^#[0-9a-f]{6}$/i.test(color)||av&&!(av.length<=30000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(av)))return send(res,400,{error:'bad'});
@@ -80,6 +97,7 @@ async function auth(req,res,action,raw){
     u=await find(key);
     if(!u||!crypto.timingSafeEqual(Buffer.from(u.hash),Buffer.from(hash(pass,u.salt))))return send(res,401,{error:'wrong'});
   }
+  if(await db('SISMEMBER',BANS,key))return send(res,403,{error:'banned'});
   const token=crypto.randomBytes(32).toString('hex');
   await db('HSET',TOK,token,key);
   send(res,200,{token,user:pub(u)});
@@ -100,7 +118,7 @@ async function stats(res,id){
 
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x');
-  const a=/^\/api\/(register|login|logout|me|profile|account|gift|opfind|opgive)$/.exec(u.pathname);
+  const a=/^\/api\/(register|login|logout|me|profile|account|gift|opfind|opgive|opadmin|opban)$/.exec(u.pathname);
   if(a&&req.method==='POST'){
     let raw='';
     req.on('data',c=>{raw+=c;if(raw.length>(a[1]==='profile'?40000:1000))req.destroy()});
