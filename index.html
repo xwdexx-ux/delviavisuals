@@ -60,9 +60,9 @@ footer{margin:72px 0 24px;padding:18px 22px;display:flex;justify-content:space-b
 .sub{color:var(--mute);margin:-10px 0 16px}
 .stage{display:grid;grid-template-columns:180px 1fr 160px;grid-auto-flow:row dense;gap:14px;align-items:center;padding:18px;border-radius:24px;border:1px solid rgba(255,176,58,.18);background:linear-gradient(#201638,#59325f 48%,#b4603f 72%,#2a1a24)}
 .menu{grid-column:2;grid-row:1/span 3;padding:14px;background:rgba(24,19,30,.82)}
-.tabs{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,176,58,.45)}
-.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font:600 15px Inter,sans-serif;cursor:pointer;transition:.4s var(--ease)}
-.tabs button.on{color:#ffc86b;border-color:var(--sun)}
+.ptabs{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,176,58,.45)}
+.ptabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font:600 15px Inter,sans-serif;cursor:pointer;transition:.4s var(--ease)}
+.ptabs button.on{color:#ffc86b;border-color:var(--sun)}
 .tabs input{flex:1;min-width:110px;padding:6px 11px;border-radius:9px;border:1px solid #fff2;background:#0004;color:var(--text);font:inherit}
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-content:start;gap:8px;height:330px;overflow:auto;margin-top:12px}
 .mod{display:flex;justify-content:space-between;align-items:center;gap:8px;height:42px;padding:0 10px 0 13px;border-radius:10px;border:1px solid #ffffff1c;background:#ffffff0c;color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer;animation:in .5s var(--ease)}
@@ -178,7 +178,8 @@ dialog .in p{color:var(--mute);margin-bottom:16px}dialog .in label{text-align:le
 <header class="wrap"><nav class="glass"><a class="brand" href="#top" aria-label="Delvia Visuals"><svg width="50" height="45"><use href="#logo"/></svg></a>
 <a class="home" href="#top" aria-label="Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8.5Z"/></svg></a>
 <button class="lang" aria-label="Язык / Language"><svg width="18" height="18" viewBox="0 0 24 18" preserveAspectRatio="xMidYMid slice"></svg><b>RU</b></button>
-<button class="login"><span class="av sm" style="display:none"><img alt=""><b></b></span><span class="ln">Войти</span></button></nav></header>
+<button class="login"><span class="av sm" style="display:none"><img alt=""><b></b></span><span class="ln">Войти</span></button></nav><div id="dd" hidden></div></header>
+<div class="wrap" id="page" hidden></div>
 <main class="wrap" id="top">
 <div class="hero">
 <span class="pill">Клиент для Minecraft</span>
@@ -297,85 +298,116 @@ try{const r=await fetch('api/stats?id='+id);if(!r.ok)return;const d=await r.json
 stats();setInterval(stats,15000);
 </script>
 <style>
-.home{display:none!important}header nav{gap:8px!important;padding:8px 10px!important;border-radius:16px!important}nav>*{flex-shrink:0}.lang{margin-left:auto;height:36px}.lang b{display:none}
-.login.me{padding:0;background:none;border:0;border-radius:50%}.login.me .ln{display:none}.login.me .av{display:grid!important;width:34px;height:34px}.login.me img{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.ib{font:600 13px Inter,sans-serif;min-width:36px;height:36px;border-radius:10px;border:1px solid #ffffff14;background:#ffffff08;color:var(--text);cursor:pointer}.coin{padding:0 10px;white-space:nowrap}
-#sheet{height:fit-content;min-height:0;width:min(340px,92vw);max-height:82vh;overflow:auto;padding:16px;border-color:#ffffff14;border-radius:14px}#sheet h3{margin:0 44px 10px 0;font:600 16px/36px Inter,sans-serif}#sheet .sx{float:right}#sheet p{font-size:13px;color:var(--mute)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 2px;border:0;border-bottom:1px solid #ffffff0d;background:none;color:var(--text);font:500 14px Inter,sans-serif;text-align:left;cursor:pointer}
-.row small{color:var(--mute);font-size:12px}.row b{color:var(--sun);font-weight:600}
-.gifts{display:flex;justify-content:center;gap:10px;margin:14px 0}.gift{width:64px;height:64px;padding:16px;border-radius:12px;border:1px solid #ffffff14;background:#ffffff08;cursor:pointer}.gift:hover:enabled{border-color:var(--sun)}
-.gift svg{width:100%;height:100%;fill:none;stroke:var(--sun);stroke-width:1.3;stroke-linejoin:round}.gift.done{opacity:.3}.gift:disabled{cursor:default}
-#sheet input{margin-bottom:8px}
-@media(max-width:380px){header nav{gap:6px!important}.brand svg{width:34px;height:31px}}
+.home{display:none}.brand svg{width:44px;height:40px}header nav{gap:8px!important;padding:10px!important}.lang{margin-left:auto;height:34px}.lang b{display:none}
+.login.me{padding:0;background:none;border:0}.login.me .ln{display:none}.login.me .av{display:grid!important;width:32px;height:32px}
+.ib{font:600 13px Inter,sans-serif;min-width:34px;height:34px;padding:0 8px;border-radius:10px;border:1px solid #ffffff14;background:#ffffff08;color:var(--text);white-space:nowrap}nav>*{flex-shrink:0}
+.hero{padding:64px 0 44px;gap:17px}.hero h1{font-size:clamp(32px,10vw,76px)}.hero p{font-size:15.5px}
+button{cursor:pointer;transition:transform .2s,background-color .2s,border-color .2s}button:active{transform:scale(.96)}
+#dd{position:absolute;right:18px;top:calc(100% + 8px);width:min(280px,calc(100vw - 36px));max-height:72vh;overflow:auto;padding:6px;background:#17100af7;border:1px solid #ffffff14;border-radius:16px;animation:up .25s var(--ease)}
+#dd .two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #ffffff12;margin-top:4px;padding-top:4px}#dd .two .item{font-size:12px;gap:7px;color:var(--mute)}
+.item{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--text);font:500 13.5px Inter,sans-serif;text-align:left}.item:hover{background:#ffffff0a}.item b{color:var(--sun)}
+.ic{display:inline-flex;flex:none;color:var(--sun)}.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#page{max-width:560px;padding-top:26px;padding-bottom:60px;font-size:14px;animation:up .3s var(--ease)}#page h2{display:flex;gap:10px;align-items:center;font-size:20px;margin:0 0 6px}#page h3{font-size:15px;margin:0 0 4px}
+.mut{color:var(--mute);font-size:13px;margin:0 0 14px}.ptabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px}.ptabs button{white-space:nowrap;padding:9px 13px;border-radius:10px;border:1px solid #ffffff0f;background:none;color:var(--mute);font:500 13px Inter,sans-serif}.ptabs .on{background:#ffb03a1f;border-color:transparent;color:var(--sun)}
+.box{background:#17100a;border:1px solid #ffffff0f;border-radius:16px;padding:16px;margin-bottom:12px}.money{font:700 38px Inter,sans-serif;margin:12px 0}
+.wal{background:linear-gradient(150deg,#17100a 45%,#4a2c0c)}.half{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.half>div{border:1px solid #ffffff0f;border-radius:12px;padding:10px 12px;background:#0b070480}.half b{display:block;font-size:16px}
+#page .btn{display:block;width:100%;border:0;margin-top:10px;padding:11px;font-size:14px;color:#1c1005;text-align:center}
+#page input,#page textarea{width:100%;box-sizing:border-box;margin:5px 0 10px;padding:11px 12px;border-radius:11px;border:1px solid #ffffff14;background:#0b0704;color:var(--text);font:16px Inter,sans-serif}
+.tx{display:flex;align-items:center;gap:12px;padding:9px 0}.tx>.ic{padding:10px;border-radius:12px;background:#ffffff08}.tx div{flex:1}.tx small{display:block;color:var(--mute)}.tx>b{text-align:right}.plus{color:#8fe08f}
+.pav{display:grid;place-items:center;flex:none;overflow:hidden;width:44px;height:44px;border-radius:14px;background:var(--c);color:#1c1005;font-weight:800}.pav img{width:100%;height:100%;object-fit:cover}.pav.xl{width:88px;height:88px;border-radius:24px;font-size:32px}
+.who2{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-weight:700;font-size:16px}
+.ph{position:relative;display:inline-block;margin:6px 0 14px}.ph label{position:absolute;right:-6px;bottom:-4px;padding:7px;border-radius:11px;background:var(--sun);cursor:pointer}.ph label .ic{color:#1c1005}
+.dots{display:flex;gap:10px;margin:8px 0}.dots button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--c)}.dots .on{border-color:#fff}
+.gifts{display:flex;justify-content:center;gap:12px;margin:14px 0}.gift{width:76px;height:76px;border-radius:16px;border:1px solid #ffb03a38;background:#0b0704}.gift .ic svg{width:34px;height:34px;stroke-width:1.3}.gift:disabled{cursor:default}.gift.done{opacity:.3}.shake{animation:shake .6s}
+#note{position:fixed;left:50%;bottom:24px;z-index:20;translate:-50% 0;padding:10px 16px;border-radius:12px;background:#2a1a0c;border:1px solid #ffb03a55;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .25s}#note.on{opacity:1}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}@keyframes shake{25%,75%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@media(max-width:380px){header nav{gap:5px!important;padding:8px!important}.brand svg{width:32px;height:29px}}
+@media(prefers-reduced-motion:reduce){#page,#dd,.shake{animation:none}}
 </style>
-<dialog id="sheet"><button class="ib sx" aria-label="Закрыть">✕</button><h3></h3><div></div></dialog>
+<div id="note" role="status"></div>
 <script>
-(()=>{const sh=$('#sheet'),box=sh.querySelector('div'),nav=$('header nav');
-const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;if(fn)e.onclick=fn;return e};
-const row=(name,note,fn)=>{const r=el('button','row',name,fn);r.append(el('small','',note));box.append(r);return r};
-let closing;
-const hide=()=>{if(!sh.open||sh.classList.contains('closing'))return;sh.classList.add('closing');closing=setTimeout(()=>{sh.close();sh.classList.remove('closing')},calm?0:250)};
-sh.addEventListener('cancel',e=>{e.preventDefault();hide()});sh.addEventListener('click',e=>{const r=sh.getBoundingClientRect();if(e.target===sh&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))hide()});
-const view=title=>{clearTimeout(closing);sh.classList.remove('closing');sh.querySelector('h3').textContent=title;box.textContent='';box.classList.remove('pop','tiles');void box.offsetWidth;box.classList.add('pop');if(!sh.open)sh.showModal()};
-const soon=name=>{view(name);box.append(el('p','','В разработке. Скоро добавим.'));row('Назад в меню','',menu)};
-const need=()=>{hide();setTimeout(()=>$('.login').click(),calm?0:260)};
-let acc=null;
-const coin=el('button','ib coin','₽ …',()=>wallet());coin.hidden=true;coin.setAttribute('aria-label','Баланс');nav.insertBefore(coin,$('.login'));
-const call=async(a,body={})=>{acc=await api(a,{token,...body});const t='₽ '+acc.balance;if(t!==coin.textContent){coin.textContent=t;if(!calm)coin.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:450,easing:'ease-out'})}};
-function wallet(){view('Баланс');box.append(el('p','',acc?'На счету '+acc.balance+' ₽':'Загружаю баланс…'),el('button','btn','Пополнить баланс',()=>soon('Пополнение баланса')))}
-const fail=()=>box.append(el('p','msg','Нет связи с сервером. Попробуй ещё раз.'));
-function menu(){view('Меню');box.classList.add('tiles');
- const bal=()=>'Баланс: '+(acc?acc.balance:'…')+' ₽';let money;
- if(me){money=row(bal(),'пополнить',wallet);call('account').then(()=>{money.firstChild.textContent=bal()}).catch(()=>{})}
- row('Главная','',()=>{hide();scrollTo({top:0,behavior:'smooth'})});
- row('Ежедневный бонус','подарки',bonus);row('Косметика','магазин',shop);
- row('Скачать клиент','',()=>{hide();$('#versions').scrollIntoView({behavior:'smooth'})});
- row('Мой профиль','',need);
- ['Инвентарь','Друзья','Площадка','Конфиги','Рефералка','Лаунчер'].forEach(n=>row(n,'в разработке',()=>soon(n)))}
-function shop(){view('Магазин косметики');[['Плащ «Комета»',149],['Крылья «Закат»',249],['Нимб «Орбита»',99]].forEach(([n,p])=>row(n,p+' ₽',()=>soon(n)))}
-async function bonus(){if(!me)return need();view('Ежедневный бонус');try{await call('account')}catch{return fail()}draw()}
-function draw(){view('Ежедневный бонус');const t=Math.ceil(acc.wait/60),left='Следующий через '+(t/60|0)+' ч '+t%60+' мин.';
- box.append(el('p','',acc.win?'+'+acc.win+' ₽. '+left:t?left:'Выбери любой подарок. Бесплатно раз в 24 часа.'));
- const g=el('div','gifts','');for(let i=0;i<3;i++){const done=acc.mask>>i&1,b=el('button',done?'gift done':'gift','',async()=>{g.querySelectorAll('button').forEach(x=>x.disabled=true);b.classList.add('shake');try{await Promise.all([call('gift',{i}),new Promise(r=>setTimeout(r,calm?0:600))])}catch{return fail()}draw()});
- b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9h16v3H4zM6 12v8h12v-8M12 9v11M12 9C9.500 9 8 8 8 6.500S10.500 5 12 9c1.500-4 4-4 4-2.500S14.500 9 12 9"/></svg>';
- b.setAttribute('aria-label','Подарок '+(i+1));b.disabled=!!(done||t);g.append(b)}
- box.append(g);row('Баланс: '+acc.balance+' ₽','пополнить',wallet)}
-function op(){view('OP-панель');const q=el('input','','');q.placeholder='Найти по нику';const list=el('div','','');box.append(q,list);let n=0;
- const find=async()=>{const my=++n;try{const d=await api('opfind',{token,q:q.value.trim()});if(my!=n)return;list.textContent='';if(!d.list.length)list.append(el('p','','Никого не нашли.'));
- d.list.forEach(u=>{const r=el('button','row',u.nick,()=>card(u));r.append(el('b','',(u.banned?'бан · ':u.owner?'владелец · ':u.admin?'админ · ':'')+u.balance+' ₽'));list.append(r)})}catch{list.textContent='Не удалось загрузить.'}};q.oninput=find;find()}
-function card(u){view(u.nick);const out=el('p','msg','');
- box.append(el('p','',u.bio||'Без описания'),el('p','','Регистрация: '+new Date(u.created).toLocaleDateString('ru')));
- const bal=el('p','','Баланс: '+u.balance+' ₽');box.append(bal);
- if(acc.owner){const sum=el('input','','');sum.type='number';sum.placeholder='Сумма, минус — списать';
-  box.append(sum,el('button','btn','Выдать баланс',async()=>{try{const d=await api('opgive',{token,nick:u.nick,sum:+sum.value});u.balance=d.balance;bal.textContent='Баланс: '+d.balance+' ₽';out.textContent='Готово';sum.value='';call('account').catch(()=>{})}catch{out.textContent='Введи целое число до 100000.'}}))}
- const toggle=async(a,key)=>{try{await api(a,{token,nick:u.nick,on:!u[key]});u[key]=!u[key];card(u)}catch{out.textContent='Не получилось. Проверь права и связь.'}};
- if(!u.owner){if(acc.owner)row(u.admin?'Снять админа':'Назначить админом','',()=>toggle('opadmin','admin'));
-  if(acc.owner||!u.admin){let sure=u.banned;const r=row(u.banned?'Разбанить':'Забанить','',()=>{if(!sure){sure=true;r.firstChild.textContent='Точно забанить? Нажми ещё раз';return}toggle('opban','banned')})}}
- box.append(out);if(acc.owner)row('Выдать косметику','в разработке',()=>soon('Выдача косметики'));row('К поиску','',op)}
-const opb=el('button','ib','OP',op);opb.hidden=true;nav.prepend(opb);
-const burger=el('button','ib','☰',menu);burger.setAttribute('aria-label','Меню');nav.append(burger);
-sh.querySelector('.sx').onclick=()=>hide();
-let last;
-const sync=async()=>{$('.login').classList.toggle('me',!!me);if(token===last)return;last=token;acc=null;opb.hidden=coin.hidden=true;coin.textContent='₽ …';if(!token)return;coin.hidden=false;try{await call('account');opb.hidden=!acc.op}catch(e){if(e.error==='wrong'){me=token=null;store.set('token','');paint()}else last=null}};
+(()=>{const nav=$('header nav'),main=$('main'),page=$('#page'),dd=$('#dd'),note=$('#note');
+const el=(tag,cls,text,fn)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(fn)e.onclick=fn;return e};
+const add=(p,...c)=>(p.append(...c),p);
+const I={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',shop:'M4 9l2-5h12l2 5H4zM5 9v11h14V9M10 20v-5h4v5',wallet:'M4 6h14v3M4 6v13h16V9H4M15 14h2',gift:'M4 9h16v3H4zM6 12v8h12v-8M12 9v11M12 9C8 9 7 5 9.500 5S12 9 12 9s0-4 2.500-4S16 9 12 9',down:'M12 4v10M8 10l4 4 4-4M5 19h14',user:'M12 12a4 4 0 100-8 4 4 0 000 8M5 20c1-6 13-6 14 0',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',out:'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',cam:'M4 8h4l1.500-2h5L16 8h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6',box:'M5 8l7-4 7 4v8l-7 4-7-4zM5 8l7 4 7-4M12 12v8'};
+const ico=n=>{const s=el('i','ic');s.innerHTML=`<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;return s};
+let timer,acc=null,seq=0;
+const toast=t=>{note.textContent=t;note.classList.add('on');clearTimeout(timer);timer=setTimeout(()=>note.classList.remove('on'),2200)};
+const soon=n=>toast(n+': в разработке');
+const rub=n=>(+n||0).toLocaleString('ru-RU')+' ₽';
+const coin=el('button','ib','',()=>go('wallet'));nav.insertBefore(coin,$('.login'));
+const call=async(a,b={})=>{acc=await api(a,{token,...b});coin.textContent=rub(acc.balance)};
+const go=p=>{dd.hidden=true;const h=p?'#p-'+p:'#top';if(location.hash===h)render();else location.hash=h};
+const item=(icon,name,fn,extra)=>{const b=add(el('button','item',null,fn),ico(icon),el('span',null,name));if(extra!=null)b.append(el('b',null,extra));return b};
+const av=(u,cls='')=>{const a=el('span','pav '+cls,(u.name||u.nick)[0].toUpperCase());a.style.setProperty('--c',u.color||'#ffb03a');if(u.avatar){const i=el('img');i.src=u.avatar;i.alt='';a.textContent='';a.append(i)}return a};
+const logout=async()=>{dd.hidden=true;try{await api('logout',{token})}catch{}me=token=null;store.set('token','');paint();go('')};
+function drop(kind){if(!dd.hidden&&dd.dataset.k===kind){dd.hidden=true;return}dd.hidden=true;dd.textContent='';dd.dataset.k=kind;
+ const bal=acc?rub(acc.balance):'';
+ if(kind==='user')add(dd,item('user','Мой профиль:',()=>go('profile'),me.nick),item('wallet','Мой кошелёк',()=>go('wallet'),bal),item('shop','Мой аккаунт продавца',()=>soon('Аккаунт продавца')),item('gear','Настройки',()=>go('settings')),item('out','Выйти из аккаунта',logout));
+ else{add(dd,item('home','Домашняя страница',()=>go('')),item('shop','Магазин',()=>go('shop')),item('box','Торговая площадка',()=>soon('Торговая площадка')),item('wallet','Мой кошелёк',()=>go('wallet'),bal),item('gift','Ежедневный бонус',()=>go('bonus')),item('down','Скачать клиент',()=>{dd.hidden=true;location.hash='versions'}),item('user','Мой профиль',()=>go('profile')),item('gear','Настройки',()=>go('settings')));
+  const two=el('div','two');['Мои друзья','Инвентарь','Скины','Мои товары','Конфиги в облаке','Рефералка','Контент','Лаунчер'].forEach(n=>two.append(el('button','item',n,()=>soon(n))));dd.append(two)}
+ dd.hidden=false}
+const openAuth=$('.login').onclick;$('.login').onclick=()=>me?drop('user'):openAuth();
+const burger=el('button','ib','☰',()=>drop('menu'));burger.setAttribute('aria-label','Меню');nav.append(burger);
+const opb=el('button','ib','OP',()=>go('op'));opb.hidden=true;nav.prepend(opb);
+document.addEventListener('click',e=>{if(!e.target.closest('#dd,header nav'))dd.hidden=true});
+const head=(icon,title,text)=>add(page,add(el('h2'),ico(icon),el('span',null,title)),el('p','mut',text));
+const tabs=(list,cur)=>{const t=el('div','ptabs');list.forEach(([k,n])=>t.append(el('button',k===cur?'on':'',n,()=>go(k))));page.append(t)};
+const WT=[['wallet','Мой баланс'],['history','История операций'],['buys','Мои покупки']],ST=[['settings','Основное'],['privacy','Приватность'],['security','Безопасность']];
+const field=(box,label,value,type)=>{const i=el(type==='area'?'textarea':'input');if(type&&type!=='area')i.type=type;i.value=value||'';box.append(add(el('label',null,label),i));return i};
+const half=(a,av_,b,bv)=>add(el('div','half'),add(el('div',null,a),el('b',null,av_)),add(el('div',null,b),el('b',null,bv)));
+const tx=t=>add(el('div','tx'),ico(t.title.includes('подар')?'gift':'wallet'),add(el('div',null,t.title),el('small',null,t.note)),add(el('b',t.sum>0?'plus':'',(t.sum>0?'+':'')+rub(t.sum)),el('small',null,new Date(t.t).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}))));
+const sums=l=>l.reduce((s,t)=>(t.sum>0?s[0]+=t.sum:s[1]-=t.sum,s),[0,0]);
+const hist=async()=>(await api('history',{token})).list;
+const saveProfile=async patch=>{const d=await api('profile',{token,avatar:me.avatar,color:me.color,bio:me.bio,name:me.name,...patch});me=d.user;load();paint()};
+const P={
+ async wallet(n){head('wallet','Мой кошелёк','Баланс, пополнение и все операции в одном месте.');tabs(WT,'wallet');
+  const card=el('div','box wal'),num=el('div','money',acc?rub(acc.balance):'…'),io=el('div'),last=el('div','box');
+  add(page,add(el('div','who2'),av(me),el('span',null,me.name||me.nick)),add(card,el('div','mut','Текущий баланс'),num,io,el('button','btn','Пополнить',()=>soon('Пополнение картой'))),last);
+  const [l]=await Promise.all([hist(),call('account')]);if(n!==seq)return;const [a,b]=sums(l);num.textContent=rub(acc.balance);io.append(half('Получено',rub(a),'Потрачено',rub(b)));
+  add(last,el('h3',null,'Последние операции'),...(l.length?l.slice(0,3).map(tx):[el('p','mut','Пока пусто. Открой подарок в ежедневном бонусе.')]),el('button','btn','Смотреть все операции',()=>go('history')))},
+ async history(n){head('wallet','История операций','Зачисления и списания по твоему счёту.');tabs(WT,'history');
+  const q=el('input');q.placeholder='Поиск';const io=el('div'),f=el('div','ptabs'),list=el('div','box');add(page,q,io,f,list);
+  const l=await hist();if(n!==seq)return;const [a,b]=sums(l);io.append(half('Потрачено',rub(b),'Получено',rub(a)));let kind=0;
+  const show=()=>{list.textContent='';let day='';l.filter(t=>t.sum*kind>=0&&(t.title+t.note).toLowerCase().includes(q.value.toLowerCase())).forEach(t=>{const d=new Date(t.t).toLocaleDateString('ru',{day:'numeric',month:'long'});if(d!==day)list.append(el('h3',null,day=d));list.append(tx(t))});if(!day)list.append(el('p','mut','Операций нет.'))};
+  [['Все',0],['Зачисления',1],['Списания',-1]].forEach(([name,k])=>{const x=el('button',k?'':'on',name,()=>{kind=k;[...f.children].forEach(c=>c.classList.toggle('on',c===x));show()});f.append(x)});q.oninput=show;show()},
+ buys(){head('wallet','Мои покупки','Всё, что ты купил за рубли.');tabs(WT,'buys');add(page,add(el('div','box'),el('p','mut','Покупок пока нет.'),el('button','btn','Открыть магазин',()=>go('shop'))))},
+ shop(){head('shop','Магазин косметики','Покупки откроются позже.');[['Плащ «Комета»',149],['Крылья «Закат»',249],['Нимб «Орбита»',99]].forEach(([name,c])=>page.append(add(el('div','box tx'),ico('box'),add(el('div',null,name),el('small',null,'в разработке')),el('button','ib',rub(c),()=>soon(name)))))},
+ async bonus(n){head('gift','Ежедневный бонус','Выбери один подарок. Бесплатно раз в 24 часа.');const box=el('div','box');page.append(box);
+  await call('account');if(n!==seq)return;const draw=win=>{box.textContent='';const m=Math.ceil(acc.wait/60),g=el('div','gifts');
+   for(let i=0;i<3;i++){const b=el('button',acc.mask>>i&1?'gift done':'gift',null,async()=>{g.childNodes.forEach(x=>x.disabled=true);b.classList.add('shake');try{await Promise.all([call('gift',{i}),new Promise(r=>setTimeout(r,600))]);draw(acc.win)}catch{toast('Нет связи с сервером');draw()}});b.append(ico('gift'));b.setAttribute('aria-label','Подарок '+(i+1));b.disabled=!!(m||acc.mask>>i&1);g.append(b)}
+   add(box,el('h3',null,win?'Тебе выпало '+rub(win):'Склад наград'),g,el('p','mut',m?'Следующий подарок через '+(m/60|0)+' ч '+m%60+' мин.':'Открой все три в разные дни, и набор обновится.'))};draw()},
+ profile(){const role=acc&&acc.owner?'Владелец':acc&&acc.op?'Админ':'Игрок';add(page,add(el('div','box'),av(me,'xl'),el('h2',null,me.name||me.nick),el('p','mut','@'+me.nick+', '+role),el('p',null,me.bio||'Пока без описания.'),el('p','mut','В аккаунте с '+new Date(me.created).toLocaleDateString('ru')),el('button','btn','Настроить профиль',()=>go('settings'))))},
+ settings(){head('gear','Настройки профиля','Аватар, ник и описание.');tabs(ST,'settings');const box=el('div','box'),ph=el('div','ph'),file=el('input'),lab=el('label');let pa=av(me,'xl'),color=me.color;
+  file.type='file';file.accept='image/*';file.hidden=true;add(lab,ico('cam'),file);add(ph,pa,lab);
+  file.onchange=async()=>{if(!file.files[0])return;try{await saveProfile({avatar:await pic(file.files[0])});const x=av(me,'xl');pa.replaceWith(x);pa=x;toast('Фото сохранено')}catch{toast('Не удалось сохранить фото')}};
+  add(box,el('h3',null,'Аватар и никнейм'),ph,el('br'));const name=field(box,'Отображаемый ник',me.name||me.nick);name.maxLength=24;const tag=field(box,'Тег профиля (им ты входишь)','@'+me.nick);tag.readOnly=true;const bio=field(box,'О себе',me.bio,'area');bio.maxLength=120;
+  const dots=el('div','dots');COLORS.forEach(c=>{const d=el('button',c===(color||'#ffb03a')?'on':'',null,()=>{color=c;[...dots.children].forEach(x=>x.classList.toggle('on',x===d))});d.style.setProperty('--c',c);d.setAttribute('aria-label',c);dots.append(d)});
+  add(box,dots,el('button','btn','Сохранить',async()=>{try{await saveProfile({name:name.value,bio:bio.value,color});go('');toast('Профиль сохранён')}catch{toast('Не удалось сохранить')}}));
+  const key=el('div','box');field(key,'Активация ключа','').placeholder='XXXX-XXXX-XXXX-XXXX';key.append(el('button','btn','Активировать',()=>soon('Активация ключей')));add(page,box,key)},
+ privacy(){head('gear','Настройки профиля','Кто что видит.');tabs(ST,'privacy');add(page,add(el('div','box'),el('p','mut','Настройки приватности в разработке.')))},
+ security(){head('gear','Настройки профиля','Пароль аккаунта.');tabs(ST,'security');const box=el('div','box'),old=field(box,'Старый пароль','','password'),pass=field(box,'Новый пароль (от 6 символов)','','password');
+  box.append(el('button','btn','Сменить пароль',async()=>{try{await api('password',{token,old:old.value,pass:pass.value});old.value=pass.value='';toast('Пароль изменён')}catch(e){toast(e.error==='old'?'Старый пароль неверный':'Не получилось изменить пароль')}}));page.append(box)},
+ async op(n){await call('account');if(n!==seq)return;if(!acc.op)return go('');head('user','OP-панель','Поиск игроков и управление.');const q=el('input'),list=el('div','box');q.placeholder='Найти по нику';add(page,q,list);let k=0;
+  const card=u=>{page.textContent='';const flag=async(a,key)=>{try{await api(a,{token,nick:u.nick,on:!u[key]});u[key]=!u[key];card(u)}catch{toast('Не получилось')}};
+   const box=add(el('div','box'),av(u,'xl'),el('h2',null,u.name||u.nick),el('p','mut','@'+u.nick+(u.banned?', забанен':u.admin?', админ':'')),el('p',null,u.bio),el('p',null,'Баланс: '+rub(u.balance)));
+   if(acc.owner){const s=field(box,'Сумма (минус списывает)','','number');box.append(el('button','btn','Выдать баланс',async()=>{try{u.balance=(await api('opgive',{token,nick:u.nick,sum:+s.value})).balance;card(u);call('account')}catch{toast('Нужно целое число до 100000')}}))}
+   if(!u.owner){if(acc.owner)box.append(el('button','btn',u.admin?'Снять админа':'Назначить админом',()=>flag('opadmin','admin')));if(acc.owner||!u.admin){let sure=u.banned;const b=el('button','btn',u.banned?'Разбанить':'Забанить',()=>{if(!sure){sure=true;b.textContent='Точно забанить? Нажми ещё раз';return}flag('opban','banned')});box.append(b)}}
+   add(page,box,el('button','btn','Назад к поиску',()=>go('op')))};
+  const find=async()=>{const my=++k,d=await api('opfind',{token,q:q.value.trim()});if(my!==k)return;list.textContent='';d.list.forEach(u=>list.append(add(el('button','item',null,()=>card(u)),av(u),el('span',null,u.nick),el('b',null,rub(u.balance)))));if(!d.list.length)list.append(el('p','mut','Никого не нашли.'))};q.oninput=find;await find()}
+};
+async function render(){const n=++seq,h=location.hash,p=h.startsWith('#p-')?h.slice(3):'';dd.hidden=true;main.hidden=!!p;page.hidden=!p;page.textContent='';
+ if(!p){if(h.length>1)document.getElementById(h.slice(1))?.scrollIntoView();return}
+ scrollTo(0,0);
+ if(!me){add(page,el('p','mut',token?'Загрузка…':'Войди в аккаунт, чтобы открыть эту страницу.'));if(!token)page.append(el('button','btn','Войти',openAuth));return}
+ try{await (P[p]||P.profile)(n)}catch{if(n===seq)page.append(el('p','mut','Нет связи с сервером. Обнови страницу.'))}}
+addEventListener('hashchange',render);
+let last,had;
+const sync=async()=>{$('.login').classList.toggle('me',!!me);coin.hidden=!me;if(token!==last){last=token;acc=null;coin.textContent='…';opb.hidden=true;if(token)try{await call('account');opb.hidden=!acc.op}catch(e){if(e.error==='wrong'){me=token=null;store.set('token','');paint()}else last=null}}
+ if(!!me!==had){had=!!me;render()}};
 const old=paint;paint=()=>{old();sync()};sync();
-// после входа и кнопки «Сохранить» окно закрывается само
-const go=$('.go'),login=go.onclick;go.onclick=async()=>{await login.call(go);if(me)shut()};
-const keep=async()=>{await save();if(msg=='Сохранено')shut()};$('.save').onclick=keep;$('[name=bio]').onkeydown=e=>{if(e.key==='Enter')keep()};})();
+const btn=$('.go'),login=btn.onclick;btn.onclick=async()=>{await login.call(btn);if(me)shut()};
+})();
 </script>
-<style>
-.brand svg{width:44px;height:40px}.ib{min-width:34px;height:34px}.lang{height:34px}.login.me .av{width:32px;height:32px}
-.hero{padding:64px 0 44px;gap:17px}.hero h1{font-size:clamp(32px,10vw,76px)}.hero p{font-size:15.5px}.hero .pill{padding:7px 18px;font-size:14px}.hero .cta .btn{padding:13px 8px;font-size:14px}
-section{padding-top:54px}h2{font-size:21px}.card{padding:18px}.big{font-size:clamp(30px,8vw,50px)}.stats .stat b{font-size:clamp(26px,7vw,42px)}
-.av.big{width:88px;height:88px;font-size:34px}.gift{width:60px;height:60px;padding:15px}
-.ib,.row,.gift,.btn{transition:transform .25s var(--ease),background-color .25s,border-color .25s,opacity .35s,padding .25s var(--ease)}
-.ib:active,.gift:active:enabled{transform:scale(.92)}.row:hover{background:#ffffff08;padding-left:8px}.row:active{transform:scale(.98)}
-#sheet h3,#sheet .pop{animation:sh-rise .28s var(--ease) both}
-#sheet .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}#sheet .tiles .row{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:50px;padding:8px 10px;border:1px solid #ffffff14;border-radius:10px}
-.gift.shake{animation:sh-shake .6s ease-in-out}details[open]>p{animation:sh-rise .35s var(--ease)}
-@keyframes sh-rise{from{opacity:0;transform:translateY(10px)}}
-@keyframes sh-shake{20%,60%{transform:rotate(-9deg) scale(1.06)}40%,80%{transform:rotate(9deg) scale(1.06)}}
-@media(max-width:380px){.brand svg{width:34px;height:31px}.ib{min-width:32px}}
-@media(prefers-reduced-motion:reduce){#sheet *,details p{animation:none!important;transition:none!important}}
-</style>
 </body>
 </html>
