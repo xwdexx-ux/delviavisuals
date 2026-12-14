@@ -14,7 +14,7 @@ let users=new Set();
 const seen=new Map(),tries=new Map();
 setInterval(()=>tries.clear(),60000);
 const hash=(p,salt)=>crypto.scryptSync(p,salt,32).toString('hex');
-const pub=u=>({nick:u.nick,created:u.created});
+const pub=u=>({nick:u.nick,created:u.created,avatar:u.avatar||'',bio:u.bio||'',color:u.color||''});
 const find=async k=>JSON.parse(await db('HGET',ACC,k));
 const send=(res,code,d)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(d))};
 
@@ -24,6 +24,15 @@ async function auth(req,res,action,raw){
   if(action==='me'){
     const k=t&&await db('HGET',TOK,t),u=k&&await find(k);
     return u?send(res,200,{user:pub(u)}):send(res,401,{error:'wrong'});
+  }
+  if(action==='profile'){
+    const k=t&&await db('HGET',TOK,t),u=k&&await find(k);
+    if(!u)return send(res,401,{error:'wrong'});
+    const bio=String(b.bio||'').trim().slice(0,120),color=String(b.color||''),av=b.avatar?String(b.avatar):'';
+    if(color&&!/^#[0-9a-f]{6}$/i.test(color)||av&&!(av.length<=30000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(av)))return send(res,400,{error:'bad'});
+    u.bio=bio;u.color=color;u.avatar=av;
+    await db('HSET',ACC,k,JSON.stringify(u));
+    return send(res,200,{user:pub(u)});
   }
   if(action==='logout'){if(t)await db('HDEL',TOK,t);return send(res,200,{})}
   const ip=req.socket.remoteAddress,n=(tries.get(ip)||0)+1;tries.set(ip,n);
@@ -59,13 +68,14 @@ async function stats(res,id){
 
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x');
-  const a=/^\/api\/(register|login|logout|me)$/.exec(u.pathname);
+  const a=/^\/api\/(register|login|logout|me|profile)$/.exec(u.pathname);
   if(a&&req.method==='POST'){
     let raw='';
-    req.on('data',c=>{raw+=c;if(raw.length>1000)req.destroy()});
+    req.on('data',c=>{raw+=c;if(raw.length>(a[1]==='profile'?40000:1000))req.destroy()});
     req.on('end',()=>auth(req,res,a[1],raw).catch(e=>{console.error(e.message);send(res,500,{error:'server'})}));
     return;
   }
+  if(u.pathname==='/health'){res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('ok')}
   if(u.pathname==='/api/stats')return stats(res,u.searchParams.get('id')||'');
   if(u.pathname==='/'||u.pathname==='/index.html'){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
