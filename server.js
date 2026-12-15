@@ -25,6 +25,15 @@ const ADM='delvia:admins',BANS='delvia:bans';
 async function session(t){const k=t&&await db('HGET',TOK,t);return k&&!await db('SISMEMBER',BANS,k)?k:null}
 // история операций: последние 100
 async function log(k,sum,title,note){const key='delvia:tx:'+k;await db('LPUSH',key,JSON.stringify({t:Date.now(),sum,title,note}));await db('LTRIM',key,0,99)}
+// косметика, друзья, ключи
+const ITEMS={halo:99,wings:249,cape:149},OWN='delvia:own',ON='delvia:on',KEYS='delvia:keys';
+const cosOf=async k=>{const ids=Object.keys(ITEMS),o=await db('HMGET',OWN,...ids.map(i=>k+'|'+i));return{own:ids.filter((_,n)=>o[n]),on:String(await db('HGET',ON,k)||'').split(',').filter(Boolean)}};
+// открытый запрос для игры: что надето на этих никах
+async function wear(res,b){
+  const n=(Array.isArray(b.nicks)?b.nicks:[]).slice(0,40).map(x=>String(x).toLowerCase()),worn={};
+  if(n.length)(await db('HMGET',ON,...n.map(x=>'u:'+x))).forEach((v,i)=>{if(v)worn[n[i]]=v});
+  send(res,200,{worn});
+}
 async function extra(res,action,b){
   const k=await session(String(b.token||''));
   if(!k)return send(res,401,{error:'wrong'});
@@ -36,6 +45,37 @@ async function extra(res,action,b){
     send(res,200,{balance:+(await db('HGET',BAL,k)||0),owner:k===OWNER,op:k===OWNER||!!await db('SISMEMBER',ADM,k),wait,mask,...extraData});
   };
   if(action==='account')return info();
+  if(action==='cos'){
+    const id=String(b.id||'');
+    if(Object.hasOwn(ITEMS,id)){
+      if(b.buy&&await db('HSETNX',OWN,k+'|'+id,1)){
+        if(await db('HINCRBY',BAL,k,-ITEMS[id])<0){await db('HINCRBY',BAL,k,ITEMS[id]);await db('HDEL',OWN,k+'|'+id);return send(res,400,{error:'money'})}
+        await log(k,-ITEMS[id],'Покупка косметики','Магазин');
+      }
+      const c=await cosOf(k);
+      if(!b.buy&&c.own.includes(id))await db('HSET',ON,k,(c.on.includes(id)?c.on.filter(x=>x!==id):[...c.on,id]).join(','));
+    }
+    return send(res,200,await cosOf(k));
+  }
+  if(action==='friends'){
+    const F='delvia:fr:'+k,t='u:'+String(b.nick||'').toLowerCase();
+    if(b.del)await db('SREM',F,t);
+    else if(b.nick){if(t===k||!await db('HEXISTS',ACC,t))return send(res,404,{error:'bad'});await db('SADD',F,t)}
+    const ids=await db('SMEMBERS',F),acc=ids.length?await db('HMGET',ACC,...ids):[];
+    return send(res,200,{list:acc.filter(Boolean).map(a=>pub(JSON.parse(a)))});
+  }
+  if(action==='key'){
+    const code=String(b.code||'').trim().toUpperCase(),sum=+(await db('HGET',KEYS,code)||0);
+    if(!sum||!await db('HDEL',KEYS,code))return send(res,404,{error:'bad'});
+    await db('HINCRBY',BAL,k,sum);await log(k,sum,'Активация ключа','Ключ');
+    return send(res,200,{sum});
+  }
+  if(action==='opkey'){
+    const sum=Number(b.sum);
+    if(k!==OWNER||!Number.isInteger(sum)||sum<1||sum>100000)return send(res,403,{error:'forbidden'});
+    const code=crypto.randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-');
+    await db('HSET',KEYS,code,sum);return send(res,200,{code});
+  }
   if(action==='history')return send(res,200,{list:(await db('LRANGE','delvia:tx:'+k,0,99)).map(x=>JSON.parse(x))});
   if(action==='password'){
     const n=(tries.get(k)||0)+1,u=await find(k),p=String(b.pass||'');tries.set(k,n);
@@ -86,7 +126,8 @@ async function extra(res,action,b){
 async function auth(req,res,action,raw){
   let b;try{b=JSON.parse(raw)||{}}catch{return send(res,400,{error:'bad'})}
   const t=String(b.token||'');
-  if(['account','gift','opfind','opgive','opadmin','opban','history','password'].includes(action))return extra(res,action,b);
+  if(action==='wear')return wear(res,b);
+  if(['account','gift','opfind','opgive','opadmin','opban','history','password','cos','friends','key','opkey'].includes(action))return extra(res,action,b);
   if(action==='me'){
     const k=t&&await session(t),u=k&&await find(k);
     return u?send(res,200,{user:pub(u)}):send(res,401,{error:'wrong'});
@@ -136,7 +177,7 @@ async function stats(res,id){
 
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x');
-  const a=/^\/api\/(register|login|logout|me|profile|account|gift|opfind|opgive|opadmin|opban|history|password)$/.exec(u.pathname);
+  const a=/^\/api\/(register|login|logout|me|profile|account|gift|opfind|opgive|opadmin|opban|history|password|cos|friends|key|opkey|wear)$/.exec(u.pathname);
   if(a&&req.method==='POST'){
     let raw='';
     req.on('data',c=>{raw+=c;if(raw.length>(a[1]==='profile'?40000:1000))req.destroy()});
