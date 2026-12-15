@@ -33,7 +33,37 @@ const ITEMS={
   wings:{n:'Крылья «Закат»',t:'wings',p:249,c:{a:'#ff7a30',b:'#ffb03a',c:'#ffd35a'},r:['......aa','....aaaa','..aaabbb','aaabbbc.','abbbcc..','bbcc.c..','cc......']},
   wings2:{n:'Крылья «Полночь»',t:'wings',p:299,nw:1,c:{a:'#4b3fbf',b:'#7b6cff',c:'#bfe4ff'},r:['.....aaa','..aaabba','aabbbbba','abbcbbca','ab.ab.aa','a..a...a']},
   halo:{n:'Нимб «Орбита»',t:'halo',p:99,c:{a:'#ffd35a'}},
-  halo2:{n:'Нимб «Лёд»',t:'halo',p:129,nw:1,c:{a:'#9fe6ff'}}
+  halo2:{n:'Нимб «Лёд»',t:'halo',p:129,nw:1,c:{a:'#9fe6ff'}},
+  w_angel:{n:'Крылья «Ангел»',t:'wings',p:399,nw:1,c:{a:'#eef2ff'}},
+  w_raven:{n:'Крылья «Ворон»',t:'wings',p:349,nw:1,c:{a:'#3a3458'}},
+  w_phoenix:{n:'Крылья «Феникс»',t:'wings',p:449,nw:1,c:{a:'#ff8a10'}},
+  w_demon:{n:'Крылья «Демон»',t:'wings',p:379,nw:1,c:{a:'#c01820'}},
+  w_dragon:{n:'Крылья «Дракон»',t:'wings',p:429,nw:1,c:{a:'#2ea050'}},
+  w_void:{n:'Крылья «Бездна»',t:'wings',p:399,nw:1,c:{a:'#7a20c0'}},
+  w_crystal:{n:'Крылья «Кристалл»',t:'wings',p:459,nw:1,c:{a:'#a0ecff'}},
+  w_ruby:{n:'Крылья «Рубин»',t:'wings',p:459,nw:1,c:{a:'#ff5a8a'}},
+  w_monarch:{n:'Крылья «Монарх»',t:'wings',p:329,nw:1,c:{a:'#ffc040'}},
+  w_fairy:{n:'Крылья «Фея»',t:'wings',p:329,nw:1,c:{a:'#a0e8ff'}},
+  c_sakura:{n:'Плащ «Сакура»',t:'cape',p:199,nw:1,c:{a:'#ff70a8'}},
+  c_bolt:{n:'Плащ «Молния»',t:'cape',p:229,nw:1,c:{a:'#ffb000'}},
+  c_clover:{n:'Плащ «Клевер»',t:'cape',p:179,nw:1,c:{a:'#80d040'}},
+  c_moon:{n:'Плащ «Луна»',t:'cape',p:249,nw:1,c:{a:'#b0c0ff'}},
+  c_flame:{n:'Плащ «Пламя»',t:'cape',p:219,nw:1,c:{a:'#ff3808'}},
+  c_wave:{n:'Плащ «Волна»',t:'cape',p:189,nw:1,c:{a:'#20a0d0'}},
+  c_royal:{n:'Плащ «Корона»',t:'cape',p:349,nw:1,c:{a:'#c88810'}},
+  c_matrix:{n:'Плащ «Матрица»',t:'cape',p:199,nw:1,c:{a:'#10802c'}},
+  c_heart:{n:'Плащ «Сердце»',t:'cape',p:169,nw:1,c:{a:'#d01040'}},
+  c_portal:{n:'Плащ «Портал»',t:'cape',p:279,nw:1,c:{a:'#6010c0'}},
+  h_fire:{n:'Нимб «Огонь»',t:'halo',p:159,nw:1,c:{a:'#ff6a10'}},
+  h_thorn:{n:'Нимб «Тьма»',t:'halo',p:179,nw:1,c:{a:'#4a1878'}},
+  h_rune:{n:'Нимб «Руны»',t:'halo',p:149,nw:1,c:{a:'#30e8c0'}},
+  h_blood:{n:'Нимб «Кровь»',t:'halo',p:139,nw:1,c:{a:'#c01020'}},
+  h_saturn:{n:'Нимб «Сатурн»',t:'halo',p:169,nw:1,c:{a:'#e0b880'}},
+  h_neon:{n:'Нимб «Неон»',t:'halo',p:189,nw:1,c:{a:'#8040ff'}},
+  h_vine:{n:'Нимб «Лоза»',t:'halo',p:129,nw:1,c:{a:'#40b030'}},
+  h_sea:{n:'Нимб «Прибой»',t:'halo',p:129,nw:1,c:{a:'#2090e0'}},
+  h_emerald:{n:'Нимб «Изумруд»',t:'halo',p:219,nw:1,c:{a:'#18d060'}},
+  h_gold:{n:'Нимб «Королевский»',t:'halo',p:249,nw:1,c:{a:'#f0b020'}}
 },OWN='delvia:own',ON='delvia:on',KEYS='delvia:keys',MKT='delvia:market';
 const onOf=async k=>String(await db('HGET',ON,k)||'').split(',').filter(x=>Object.hasOwn(ITEMS,x));
 const listings=async()=>{const a=await db('HGETALL',MKT),l=[];for(let i=0;i<a.length;i+=2){const[key,id]=a[i].split('|');l.push({key,id,...JSON.parse(a[i+1])})}return l};
@@ -44,7 +74,12 @@ async function wear(res,b){
   if(n.length)(await db('HMGET',ON,...n.map(x=>'u:'+x))).forEach((v,i)=>{if(v)worn[n[i]]=v});
   const art={};
   for(const v of Object.values(worn))for(const id of v.split(','))if(ITEMS[id])art[id]=ITEMS[id];
-  send(res,200,{worn,art});
+  // кто сейчас в игре с Delvia: для значка у ника
+  const me=String(b.me||'').toLowerCase(),users=[];
+  if(/^[a-z0-9_]{3,16}$/.test(me))await db('HSET','delvia:seen',me,Date.now());
+  const seen=await db('HGETALL','delvia:seen');
+  for(let i=0;i<seen.length;i+=2)if(Date.now()-seen[i+1]<90000)users.push(seen[i]);
+  send(res,200,{worn,art,users});
 }
 async function extra(res,action,b){
   const k=await session(String(b.token||''));
