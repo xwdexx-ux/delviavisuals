@@ -319,7 +319,11 @@ button{cursor:pointer;transition:transform .2s,background-color .2s,border-color
 .ph{position:relative;display:inline-block;margin:6px 0 14px}.ph label{position:absolute;right:-6px;bottom:-4px;padding:7px;border-radius:11px;background:var(--sun);cursor:pointer}.ph label .ic{color:#1c1005}
 .dots{display:flex;gap:10px;margin:8px 0}.dots button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--c)}.dots .on{border-color:#fff}
 .gifts{display:flex;justify-content:center;gap:12px;margin:14px 0}.gift{width:76px;height:76px;border-radius:16px;border:1px solid #ffb03a38;background:#0b0704}.gift .ic svg{width:34px;height:34px;stroke-width:1.3}.gift:disabled{cursor:default}.gift.done{opacity:.3}.shake{animation:shake .6s}
-#page .cos{padding:10px 12px 10px 10px}.look{flex:none;width:96px;height:96px;border-radius:12px;background:radial-gradient(circle at 50% 45%,#3a2410,#0b0704 75%)}.look svg{width:100%;height:100%}.look circle{animation:twinkle 1.4s ease-in-out infinite alternate}@keyframes twinkle{to{opacity:.45}}@media(prefers-reduced-motion:reduce){.look circle{animation:none}}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cg>p{grid-column:1/-1}.cc{position:relative;min-width:0;display:flex;flex-direction:column;gap:6px;background:#17100a;border:1px solid #ffffff0f;border-radius:16px;padding:8px}
+.spin{aspect-ratio:1;border-radius:11px;background:#0b0704;perspective:320px}.spin svg{width:100%;height:100%;animation:spin 7s linear infinite}@keyframes spin{to{transform:rotateY(360deg)}}
+.nw{position:absolute;left:14px;top:14px;padding:3px 9px;border-radius:99px;background:var(--sun);color:#1c1005;font:700 11px Inter,sans-serif}.nw:empty{display:none}.cm{display:flex;justify-content:space-between;gap:4px;color:var(--mute);margin-bottom:auto}.cm em{font-style:normal;font-weight:700;color:var(--sun)}
+#page select{width:100%;margin-bottom:12px;padding:10px;border-radius:11px;border:1px solid #ffffff14;background:#17100a;color:var(--text);font:14px Inter,sans-serif}#page .cc input{margin:0;padding:7px 9px}
+@media(prefers-reduced-motion:reduce){.spin svg{animation:none}}
 #note{position:fixed;left:50%;bottom:24px;z-index:20;translate:-50% 0;padding:10px 16px;border-radius:12px;background:#2a1a0c;border:1px solid #ffb03a55;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .25s}#note.on{opacity:1}
 @keyframes up{from{opacity:0;transform:translateY(8px)}}@keyframes shake{25%,75%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @media(max-width:380px){header nav{gap:5px!important;padding:8px!important}.brand svg{width:32px;height:29px}}
@@ -345,8 +349,8 @@ const logout=async()=>{dd.hidden=true;try{await api('logout',{token})}catch{}me=
 function drop(kind){if(!dd.hidden&&dd.dataset.k===kind){dd.hidden=true;return}dd.hidden=true;dd.textContent='';dd.dataset.k=kind;
  const bal=acc?rub(acc.balance):'';
  if(kind==='user')add(dd,item('user','Мой профиль:',()=>go('profile'),me.nick),item('wallet','Мой кошелёк',()=>go('wallet'),bal),item('shop','Мой аккаунт продавца',()=>soon('Аккаунт продавца')),item('gear','Настройки',()=>go('settings')),item('out','Выйти из аккаунта',logout));
- else{add(dd,item('home','Домашняя страница',()=>go('')),item('shop','Магазин',()=>go('shop')),item('box','Торговая площадка',()=>soon('Торговая площадка')),item('wallet','Мой кошелёк',()=>go('wallet'),bal),item('gift','Ежедневный бонус',()=>go('bonus')),item('down','Скачать клиент',()=>{dd.hidden=true;location.hash='versions'}),item('user','Мой профиль',()=>go('profile')),item('gear','Настройки',()=>go('settings')));
-  const two=el('div','two');['Мои друзья','Инвентарь','Скины','Мои товары','Конфиги в облаке','Рефералка','Контент','Лаунчер'].forEach(n=>two.append(el('button','item',n,()=>n==='Мои друзья'?go('friends'):n==='Инвентарь'?go('inventory'):n==='Лаунчер'?(dd.hidden=true,location.hash='versions'):soon(n))));dd.append(two)}
+ else{add(dd,item('home','Домашняя страница',()=>go('')),item('shop','Магазин',()=>go('shop')),item('box','Торговая площадка',()=>go('market')),item('wallet','Мой кошелёк',()=>go('wallet'),bal),item('gift','Ежедневный бонус',()=>go('bonus')),item('down','Скачать клиент',()=>{dd.hidden=true;location.hash='versions'}),item('user','Мой профиль',()=>go('profile')),item('gear','Настройки',()=>go('settings')));
+  const two=el('div','two');['Мои друзья','Инвентарь','Скины','Мои товары','Конфиги в облаке','Рефералка','Контент','Лаунчер'].forEach(n=>two.append(el('button','item',n,()=>n==='Мои друзья'?go('friends'):n==='Инвентарь'?go('inventory'):n==='Мои товары'?go('market'):n==='Лаунчер'?(dd.hidden=true,location.hash='versions'):soon(n))));dd.append(two)}
  dd.hidden=false}
 const openAuth=$('.login').onclick;$('.login').onclick=()=>me?drop('user'):openAuth();
 const burger=el('button','ib','☰',()=>drop('menu'));burger.setAttribute('aria-label','Меню');nav.append(burger);
@@ -361,12 +365,16 @@ const tx=t=>add(el('div','tx'),ico(t.title.includes('подар')?'gift':'wallet
 const sums=l=>l.reduce((s,t)=>(t.sum>0?s[0]+=t.sum:s[1]-=t.sum,s),[0,0]);
 const hist=async()=>(await api('history',{token})).list;
 const saveProfile=async patch=>{const d=await api('profile',{token,avatar:me.avatar,color:me.color,bio:me.bio,name:me.name,...patch});me=d.user;load();paint()};
-// превью: персонаж со спины и те же точки, что рисует игра
-const look=id=>{let n=0,p='';const dot=(x,y,c)=>p+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${c}" style="animation-delay:${-(n++%7)*.2}s"/>`;
- if(id==='halo')for(let i=0;i<10;i++){const a=i*Math.PI/5;dot(60+Math.cos(a)*15,23+Math.sin(a)*5,'#ffd35a')}
- if(id==='wings')for(let i=1;i<=6;i++){const up=1.1+Math.sin(i/6*Math.PI)*.45;for(const s of[-1,1]){dot(60+s*(.1+i*.13)*44,112-up*44,'#ff7a30');dot(60+s*(.1+i*.1)*44,112-(up-.3)*44,'#ffb03a')}}
- if(id==='cape')for(let i=0;i<5;i++)dot(60,112-(1.3-i*.22)*44,'#8a7bff');
- const s=el('span','look');s.innerHTML=`<svg viewBox="0 0 120 120"><path fill="#4a3824" d="M50 32h20v20H50zM48 53h24v30H48z"/><path fill="#382a1b" d="M39 53h8v30h-8zM73 53h8v30h-8zM49 84h10v28H49zM61 84h10v28H61z"/>${p}</svg>`;return s};
+// крутящийся рисунок косметики
+const art=it=>{let p='';const sq=(x,y,s,c)=>p+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${s}" height="${s}" fill="${c}"/>`;
+ if(it.t==='halo')for(let i=0;i<16;i++){const a=i*Math.PI/8;sq(46+Math.cos(a)*32,46+Math.sin(a)*13,8,it.c.a)}
+ else it.r.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='.')return;const c=it.c[ch];if(it.t==='cape')sq(26+x*6,14+y*6,6.2,c);else{sq(50+x*5.5,30+y*5.5,5.7,c);sq(50-(x+1)*5.5,30+y*5.5,5.7,c)}}));
+ const d=el('div','spin');d.innerHTML=`<svg viewBox="0 0 100 100" shape-rendering="crispEdges">${p}</svg>`;return d};
+const TYPE={cape:'Плащ',wings:'Крылья',halo:'Нимб'},CT=[['shop','Магазин'],['market','Площадка'],['inventory','Инвентарь']];
+const ERR={money:'Не хватает рублей',have:'У тебя это уже есть',gone:'Лот уже забрали',bad:'Цена от 1 до 100000'};
+const act=async f=>{try{await f()}catch(e){toast(ERR[e.error]||'Не получилось')}};
+const card=(it,price,note,...btns)=>add(el('div','cc'),art(it),el('span','nw',it.nw?'Новинка':''),el('b',null,it.n),add(el('div','cm'),el('small',null,note||TYPE[it.t]),el('em',null,price?rub(price):'')),...btns);
+const sure=(text,f)=>{const b=el('button','ib',text,()=>{if(b.textContent!=='Точно?'){b.textContent='Точно?';return}b.disabled=true;act(f).then(()=>{b.disabled=false;b.textContent=text})});return b};
 const P={
  async wallet(n){head('wallet','Мой кошелёк','Баланс, пополнение и все операции в одном месте.');tabs(WT,'wallet');
   const card=el('div','box wal'),num=el('div','money',acc?rub(acc.balance):'…'),io=el('div'),last=el('div','box');
@@ -379,13 +387,28 @@ const P={
   const show=()=>{list.textContent='';let day='';l.filter(t=>t.sum*kind>=0&&(t.title+t.note).toLowerCase().includes(q.value.toLowerCase())).forEach(t=>{const d=new Date(t.t).toLocaleDateString('ru',{day:'numeric',month:'long'});if(d!==day)list.append(el('h3',null,day=d));list.append(tx(t))});if(!day)list.append(el('p','mut','Операций нет.'))};
   [['Все',0],['Зачисления',1],['Списания',-1]].forEach(([name,k])=>{const x=el('button',k?'':'on',name,()=>{kind=k;[...f.children].forEach(c=>c.classList.toggle('on',c===x));show()});f.append(x)});q.oninput=show;show()},
  buys(){head('wallet','Мои покупки','Всё, что ты купил за рубли.');tabs(WT,'buys');add(page,add(el('div','box'),el('p','mut','Купленная косметика лежит в инвентаре.'),el('button','btn','Открыть инвентарь',()=>go('inventory')),el('button','btn','Открыть магазин',()=>go('shop'))))},
- async shop(n,mine){head(mine?'box':'shop',mine?'Инвентарь':'Магазин косметики',mine?'Надень, и это увидят в игре игроки с Delvia.':'Покупки за рубли с баланса.');const box=el('div');page.append(box);
-  const NAMES={halo:['Нимб «Орбита»',99],wings:['Крылья «Закат»',249],cape:['Шлейф «Комета»',149]};
-  const draw=c=>{box.textContent='';for(const [id,[name,price]] of Object.entries(NAMES)){const has=c.own.includes(id),on=c.on.includes(id);if(mine&&!has)continue;
-   box.append(add(el('div','box tx cos'),look(id),add(el('div',null,name),el('small',null,on?'надето':has?'куплено':rub(price))),el('button','ib',has?(on?'Снять':'Надеть'):'Купить',async e=>{const b=e.target;if(!has&&b.textContent==='Купить'){b.textContent='Точно?';return}b.disabled=true;try{const r=await api('cos',{token,id,buy:!has});draw(r);call('account')}catch(x){b.disabled=false;toast(x.error==='money'?'Не хватает рублей':'Не получилось')}})))}
-   if(mine&&!c.own.length)box.append(el('p','mut','Пока пусто.'),el('button','btn','Открыть магазин',()=>go('shop')))};
-  const c=await api('cos',{token});if(n===seq)draw(c)},
+ async shop(n,mine){const page_=mine?'inventory':'shop';head(mine?'box':'shop',mine?'Инвентарь':'Косметика Delvia',mine?'Надень или выставь на площадку.':'Плащи, крылья и нимбы для игры с Delvia.');tabs(CT,page_);
+  const q=el('input'),f=el('div','ptabs'),sort=el('select'),grid=el('div','cg');q.placeholder='Поиск косметики…';
+  [['new','Сначала новинки'],['up','Сначала дешёвые'],['down','Сначала дорогие']].forEach(([v,t])=>{const o=el('option',null,t);o.value=v;sort.append(o)});add(page,q,f,sort,grid);
+  let c=await api('cos',{token}),type='';if(n!==seq)return;
+  const send_=async(a,b)=>{await api(a,{token,...b});c=await api('cos',{token});draw();call('account')};
+  const draw=()=>{grid.textContent='';const s=sort.value;
+   Object.entries(c.items).filter(([id,i])=>(!mine||c.own.includes(id))&&(!type||i.t===type)&&i.n.toLowerCase().includes(q.value.toLowerCase())).sort(([,a],[,b])=>s==='up'?a.p-b.p:s==='down'?b.p-a.p:(b.nw||0)-(a.nw||0)).forEach(([id,i])=>{
+    const has=c.own.includes(id),listed=c.sale.includes(id),btns=[];
+    if(!has)btns.push(sure('Купить',()=>send_('cos',{id,buy:true})));
+    else if(listed)btns.push(el('button','ib','Снять с продажи',()=>act(()=>send_('market',{op:'cancel',id}))));
+    else{btns.push(el('button','ib',c.on.includes(id)?'Снять':'Надеть',()=>act(()=>send_('cos',{id}))));
+     if(mine){const b=el('button','ib','Продать',()=>{const p=el('input');p.type='number';p.placeholder='Цена, ₽';b.replaceWith(p,el('button','ib','Выставить',()=>act(()=>send_('market',{op:'sell',id,price:+p.value}))))});btns.push(b)}}
+    grid.append(card(i,has?0:i.p,listed?'на продаже':c.on.includes(id)?'надето':has?'куплено':'',...btns))});
+   if(!grid.firstChild)grid.append(el('p','mut','Здесь пока пусто.'))};
+  [['','Все'],['cape','Плащи'],['wings','Крылья'],['halo','Нимбы']].forEach(([t,name])=>{const x=el('button',t?'':'on',name,()=>{type=t;[...f.children].forEach(y=>y.classList.toggle('on',y===x));draw()});f.append(x)});
+  q.oninput=sort.onchange=draw;draw()},
  inventory(n){return P.shop(n,true)},
+ async market(n){head('box','Торговая площадка','Покупай косметику у других игроков.');tabs(CT,'market');const grid=el('div','cg');page.append(grid);
+  const load=async b=>{const r=await api('market',{token,...b});if(n!==seq)return;grid.textContent='';
+   r.list.forEach(l=>grid.append(card(r.items[l.id],l.price,l.mine?'твой лот':'от '+l.seller,l.mine?el('button','ib','Снять с продажи',()=>act(()=>load({op:'cancel',id:l.id}))):sure('Купить',async()=>{await load({op:'buy',id:l.id,seller:l.seller,price:l.price});call('account');toast('Куплено, лежит в инвентаре')}))));
+   if(!r.list.length)grid.append(el('p','mut','Лотов пока нет. Выставить свою вещь можно из инвентаря.'))};
+  await load({})},
  async friends(n){head('user','Мои друзья','Добавляй игроков по нику.');const q=el('input'),list=el('div','box');q.placeholder='Ник друга';
   const load=async b=>{try{const r=await api('friends',{token,...b});if(n!==seq)return;list.textContent='';r.list.forEach(u=>list.append(add(el('div','tx'),av(u),add(el('div',null,u.name||u.nick),el('small',null,u.bio)),el('button','ib','Убрать',()=>load({nick:u.nick,del:true})))));if(!r.list.length)list.append(el('p','mut','Друзей пока нет.'))}catch{toast('Игрок не найден')}};
   add(page,q,el('button','btn','Добавить',()=>{if(q.value.trim()){load({nick:q.value.trim()});q.value=''}}),list);await load({})},
