@@ -1,0 +1,12 @@
+# Положи в репозиторий сайта как .github/workflows/keepalive.yml
+# Раз в 10 минут заходит на сайт, чтобы Render его не усыплял.
+name: keep-alive
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -m 60 https://delviavisuals.onrender.com/api/stats || true
