@@ -232,8 +232,9 @@ async function auth(req,res,action,raw){
   send(res,200,{token,user:pub(u)});
 }
 
-async function stats(res,id){
+async function stats(res,id,bye){
   const now=Date.now();
+  if(bye){seen.delete(id);return send(res,200,{})}
   if(/^[a-z0-9]{8,24}$/.test(id)){
     seen.set(id,now);
     if(!users.has(id)){
@@ -241,7 +242,7 @@ async function stats(res,id){
       try{await db('SADD',IDS,id)}catch(e){users.delete(id);console.error(e.message)}
     }
   }
-  for(const[k,t]of seen)if(now-t>40000)seen.delete(k);
+  for(const[k,t]of seen)if(now-t>100000)seen.delete(k);
   send(res,200,{online:seen.size,total:users.size});
 }
 
@@ -255,7 +256,7 @@ const server=http.createServer((req,res)=>{
     return;
   }
   if(u.pathname==='/health'){res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('ok')}
-  if(u.pathname==='/api/stats')return stats(res,u.searchParams.get('id')||'');
+  if(u.pathname==='/api/stats')return stats(res,u.searchParams.get('id')||'',u.searchParams.has('bye'));
   if(u.pathname==='/'||u.pathname==='/index.html'){
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
     return fs.createReadStream(path.join(__dirname,'index.html')).pipe(res);
